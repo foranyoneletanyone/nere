@@ -1,0 +1,1336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Settings</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100vh;
+      background-color: #0f0f12;
+      color: #f4f4f5;
+      font-family: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+      font-size: 13.5px;
+    }
+
+    .page {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 32px 24px 56px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .page-header h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 600;
+      color: #fafafa;
+      letter-spacing: -0.02em;
+    }
+
+    .page-header p {
+      margin: 6px 0 0;
+      font-size: 13px;
+      color: #a1a1aa;
+    }
+
+    .card {
+      padding: 20px;
+      border-radius: 14px;
+      background: #16161b;
+      border: 1px solid #27272f;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .card-header h2 {
+      margin: 0;
+      font-size: 15.5px;
+      font-weight: 600;
+      color: #fafafa;
+    }
+
+    .card-desc {
+      margin: 4px 0 0;
+      font-size: 12.5px;
+      color: #a1a1aa;
+    }
+
+    .shortcut-form {
+      display: grid;
+      grid-template-columns: 1fr 1.5fr auto auto;
+      gap: 8px;
+      align-items: center;
+    }
+
+    @media (max-width: 620px) {
+      .shortcut-form {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    input[type="text"],
+    select {
+      height: 34px;
+      padding: 0 11px;
+      border-radius: 8px;
+      border: 1px solid #3f3f46;
+      background: #202026;
+      color: #fafafa;
+      font-family: inherit;
+      font-size: 13px;
+      outline: none;
+    }
+
+    input[type="text"] {
+      width: 100%;
+    }
+
+    select {
+      min-width: 185px;
+      cursor: pointer;
+    }
+
+    input[type="text"]:focus,
+    select:focus {
+      border-color: #60a5fa;
+    }
+
+    input[type="text"]::placeholder {
+      color: #71717a;
+    }
+
+    .btn {
+      height: 34px;
+      padding: 0 13px;
+      border-radius: 8px;
+      border: 1px solid #3f3f46;
+      background: #27272a;
+      color: #e4e4e7;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+    }
+
+    .btn:hover {
+      background: #323238;
+      border-color: #52525b;
+      color: #fafafa;
+    }
+
+    .btn-primary {
+      border-color: #3b82f6;
+      background: #2563eb;
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: #1d4ed8;
+      border-color: #60a5fa;
+    }
+
+    .btn-danger {
+      border-color: rgba(239, 68, 68, 0.35);
+      background: rgba(239, 68, 68, 0.12);
+      color: #fca5a5;
+    }
+
+    .btn-danger:hover {
+      background: rgba(239, 68, 68, 0.22);
+      border-color: rgba(239, 68, 68, 0.55);
+      color: #fecaca;
+    }
+
+    .btn-sm {
+      height: 28px;
+      padding: 0 10px;
+      font-size: 12px;
+    }
+
+    .shortcut-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .shortcut-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: #1c1c22;
+      border: 1px solid #27272f;
+    }
+
+    .shortcut-info {
+      min-width: 0;
+      flex: 1 1 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .shortcut-title {
+      font-size: 13px;
+      font-weight: 500;
+      color: #fafafa;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .shortcut-url {
+      font-size: 11.5px;
+      color: #a1a1aa;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .row-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .empty-state {
+      padding: 14px;
+      border-radius: 10px;
+      background: #1c1c22;
+      color: #a1a1aa;
+      font-size: 12.5px;
+      text-align: center;
+    }
+
+    .bg-preview {
+      position: relative;
+      width: 100%;
+      height: 150px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid #2e2e38;
+      background:
+        radial-gradient(circle at 50% 20%, rgba(96, 165, 250, 0.14), transparent 52%),
+        #0f0f12;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #preview-img {
+      position: absolute;
+      inset: 0;
+      background-size: cover;
+      background-position: center;
+      transform: scale(1.06);
+    }
+
+    #preview-dim {
+      position: absolute;
+      inset: 0;
+    }
+
+    .preview-label {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+    }
+
+    .preview-clock {
+      font-size: 28px;
+      font-weight: 300;
+      color: #fafafa;
+      line-height: 1;
+    }
+
+    .preview-sub {
+      margin-top: 6px;
+      font-size: 11.5px;
+      color: #d4d4d8;
+    }
+
+    .bg-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .inline-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .inline-row input[type="text"] {
+      flex: 1 1 240px;
+    }
+
+    .file-label {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 34px;
+      padding: 0 13px;
+      border-radius: 8px;
+      border: 1px solid #3f3f46;
+      background: #27272a;
+      color: #e4e4e7;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .file-label:hover {
+      background: #323238;
+      color: #fafafa;
+    }
+
+    #bg-file {
+      display: none;
+    }
+
+    .sliders {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    @media (max-width: 560px) {
+      .sliders {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .slider-field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #d4d4d8;
+    }
+
+    .slider-head span:last-child {
+      color: #a1a1aa;
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: #3b82f6;
+      cursor: pointer;
+    }
+
+    .status-msg {
+      min-height: 18px;
+      font-size: 12px;
+      color: #4ade80;
+    }
+
+    .status-msg.error {
+      color: #f87171;
+    }
+
+    .script-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #1c1c22;
+      border: 1px solid #27272f;
+    }
+
+    .script-meta {
+      flex: 1 1 0;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .script-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: #fafafa;
+    }
+
+    .script-sub {
+      font-size: 11.5px;
+      color: #a1a1aa;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .switch-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: #d4d4d8;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 99px;
+      font-size: 11.5px;
+      font-weight: 500;
+      background: #27272f;
+      color: #a1a1aa;
+    }
+
+    .status-pill.active {
+      background: rgba(34, 197, 94, 0.16);
+      color: #86efac;
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="page-header">
+      <h1 id="page-title">Nere Settings</h1>
+      <p id="page-subtitle">Manage language, privacy, password vault, new tab appearance, and local userscripts.</p>
+    </header>
+
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 id="lang-heading">Language / Dil</h2>
+          <p id="lang-desc" class="card-desc">Choose the browser interface language. Changes apply immediately without restart.</p>
+        </div>
+        <select id="lang-select" aria-label="Language">
+          <option value="en">English (Default)</option>
+          <option value="tr">Türkçe</option>
+        </select>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 id="adblock-heading">Ad &amp; Tracker Blocker</h2>
+          <p id="adblock-desc" class="card-desc">Network-level ad/tracker blocking and YouTube ad skipper.</p>
+        </div>
+        <label class="switch-label">
+          <input id="adblock-toggle" type="checkbox" checked />
+          <span id="adblock-toggle-label">On</span>
+        </label>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 id="vault-heading">Local Password Vault</h2>
+          <p id="vault-desc" class="card-desc">Open your encrypted <code>vault.nere</code> file or change its local storage path.</p>
+        </div>
+        <div class="row-actions">
+          <span id="vault-status-pill" class="status-pill">Locked</span>
+          <button id="open-passwords-btn" type="button" class="btn btn-primary btn-sm">Open Password Vault</button>
+          <button id="open-vault-folder-btn" type="button" class="btn btn-sm">Show in Folder</button>
+        </div>
+      </div>
+      <div class="inline-row">
+        <input id="vault-path-input" type="text" placeholder="C:\Users\...\vault.nere" />
+        <button id="save-vault-path-btn" type="button" class="btn">Save Path</button>
+      </div>
+      <div id="vault-path-status" class="status-msg" aria-live="polite"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 id="weather-heading">New Tab Weather Widget</h2>
+          <p id="weather-desc" class="card-desc">Show live weather in the corner of the New Tab page via Open-Meteo.</p>
+        </div>
+        <label class="switch-label">
+          <input id="weather-toggle" type="checkbox" checked />
+          <span id="weather-toggle-label">On</span>
+        </label>
+      </div>
+      <div class="inline-row">
+        <input id="weather-city-input" type="text" placeholder="City name (e.g. Istanbul, London, New York)" />
+        <button id="save-weather-btn" type="button" class="btn btn-primary">Save City</button>
+      </div>
+      <div id="weather-status" class="status-msg" aria-live="polite"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 id="shortcuts-heading">Quick Access Shortcuts</h2>
+          <p id="shortcuts-desc" class="card-desc">Manage the shortcut cards shown on the New Tab page.</p>
+        </div>
+        <button id="reset-shortcuts-btn" type="button" class="btn btn-sm">Restore Defaults</button>
+      </div>
+
+      <form id="shortcut-form" class="shortcut-form" autocomplete="off">
+        <input id="sc-title" type="text" required placeholder="Title (e.g. Wikipedia)" />
+        <input id="sc-url" type="text" required placeholder="URL (e.g. wikipedia.org)" />
+        <button id="sc-submit-btn" type="submit" class="btn btn-primary">Add</button>
+        <button id="sc-cancel-btn" type="button" class="btn" style="display:none;">Cancel</button>
+      </form>
+
+      <div id="shortcut-list" class="shortcut-list"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 id="bg-heading">New Tab Background</h2>
+          <p id="bg-desc" class="card-desc">Upload an image from your computer or paste an image URL.</p>
+        </div>
+        <button id="reset-bg-btn" type="button" class="btn btn-danger btn-sm">Reset to Default</button>
+      </div>
+
+      <div class="bg-preview">
+        <div id="preview-img"></div>
+        <div id="preview-dim"></div>
+        <div class="preview-label">
+          <div class="preview-clock">12:00</div>
+          <div id="preview-sub" class="preview-sub">New Tab Preview</div>
+        </div>
+      </div>
+
+      <div class="bg-controls">
+        <div class="inline-row">
+          <label id="bg-file-label" class="file-label" for="bg-file">Choose Image</label>
+          <input id="bg-file" type="file" accept="image/*" />
+          <input id="bg-url-input" type="text" placeholder="or paste an image URL (https://...)" />
+          <button id="apply-url-btn" type="button" class="btn btn-primary">Apply URL</button>
+        </div>
+
+        <div class="sliders">
+          <div class="slider-field">
+            <div class="slider-head">
+              <span id="dim-label">Dimming</span>
+              <span id="dim-value">50%</span>
+            </div>
+            <input id="dim-slider" type="range" min="0" max="90" value="50" />
+          </div>
+
+          <div class="slider-field">
+            <div class="slider-head">
+              <span id="blur-label">Blur</span>
+              <span id="blur-value">4px</span>
+            </div>
+            <input id="blur-slider" type="range" min="0" max="24" value="4" />
+          </div>
+        </div>
+
+        <div id="bg-status" class="status-msg" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 id="scripts-heading">Local Userscripts</h2>
+          <p id="scripts-dir-label" class="card-desc">Manage your local .js userscripts.</p>
+        </div>
+        <div class="row-actions">
+          <button id="open-scripts-dir-btn" type="button" class="btn btn-sm">Open Folder</button>
+          <button id="reload-scripts-btn" type="button" class="btn btn-sm">Reload</button>
+        </div>
+      </div>
+      <div id="scripts-list" class="shortcut-list"></div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const LANG_KEY = "nere_lang";
+      const SHORTCUTS_KEY = "nere_shortcuts";
+      const BG_KEY = "nere_newtab_bg";
+      const WEATHER_KEY = "nere_weather_config";
+
+      const DEFAULT_SHORTCUTS = [
+        { title: "YouTube", url: "https://www.youtube.com" },
+        { title: "GitHub", url: "https://github.com" },
+        { title: "X", url: "https://x.com" },
+        { title: "ChatGPT", url: "https://chatgpt.com" },
+        { title: "Reddit", url: "https://www.reddit.com" }
+      ];
+
+      const I18N = {
+        en: {
+          docTitle: "Settings",
+          pageTitle: "Nere Settings",
+          pageSubtitle: "Manage language, privacy, password vault, new tab appearance, and local userscripts.",
+          langHeading: "Language / Dil",
+          langDesc: "Choose the browser interface language. Changes apply immediately without restart.",
+          adblockHeading: "Ad & Tracker Blocker",
+          adblockDesc: "Network-level ad/tracker blocking and YouTube ad skipper.",
+          on: "On",
+          off: "Off",
+          vaultHeading: "Local Password Vault",
+          vaultDesc: "Open your encrypted <code>vault.nere</code> file or change its local storage path.",
+          vaultUnlocked: "Unlocked",
+          vaultLocked: "Locked",
+          openVault: "Open Password Vault",
+          showInFolder: "Show in Folder",
+          savePath: "Save Path",
+          weatherHeading: "New Tab Weather Widget",
+          weatherDesc: "Show live weather in the corner of the New Tab page via Open-Meteo.",
+          weatherPlaceholder: "City name (e.g. Istanbul, London, New York)",
+          saveCity: "Save City",
+          weatherEnabledMsg: "Weather widget enabled.",
+          weatherDisabledMsg: "Weather widget hidden.",
+          weatherSavedMsg: (city) => `Weather city saved as "${city}".`,
+          shortcutsHeading: "Quick Access Shortcuts",
+          shortcutsDesc: "Manage the shortcut cards shown on the New Tab page.",
+          restoreDefaults: "Restore Defaults",
+          scTitlePlaceholder: "Title (e.g. Wikipedia)",
+          scUrlPlaceholder: "URL (e.g. wikipedia.org)",
+          add: "Add",
+          update: "Update",
+          cancel: "Cancel",
+          edit: "Edit",
+          remove: "Delete",
+          shortcutsEmpty: "No saved shortcuts. Add a new shortcut above.",
+          bgHeading: "New Tab Background",
+          bgDesc: "Upload an image from your computer or paste an image URL.",
+          resetBg: "Reset to Default",
+          previewSub: "New Tab Preview",
+          chooseImage: "Choose Image",
+          bgUrlPlaceholder: "or paste an image URL (https://...)",
+          applyUrl: "Apply URL",
+          dimming: "Dimming",
+          blur: "Blur",
+          bgSaved: "Background image saved.",
+          bgTooLarge: "Image exceeded storage limit, please pick a smaller image.",
+          bgSaveError: "Could not save image.",
+          bgUrlRequired: "Please enter a valid image URL.",
+          bgUrlApplied: "Background URL applied.",
+          bgReset: "Background reset to default.",
+          scriptsHeading: "Local Userscripts",
+          scriptsDefaultDesc: "Manage your local .js userscripts.",
+          scriptsFolderPrefix: "Folder: ",
+          openFolder: "Open Folder",
+          reload: "Reload",
+          scriptsEmpty: "No .js userscripts found. Add a .js file with // @match rules to the folder and click Reload.",
+          noMatchRule: "No @match rule"
+        },
+        tr: {
+          docTitle: "Ayarlar",
+          pageTitle: "Nere Ayarlar",
+          pageSubtitle: "Dil, gizlilik, şifre kasası, yeni sekme görünümü ve yerel eklentilerinizi buradan yönetebilirsiniz.",
+          langHeading: "Dil / Language",
+          langDesc: "Tarayıcı arayüz dilini seçin. Değişiklikler yeniden başlatmadan anında uygulanır.",
+          adblockHeading: "Reklam ve Tracker Engelleyici",
+          adblockDesc: "Ağ seviyesi reklam/izleyici engellemesi ve YouTube reklam atlayıcı.",
+          on: "Açık",
+          off: "Kapalı",
+          vaultHeading: "Yerel Şifre Kasası",
+          vaultDesc: "Şifreli <code>vault.nere</code> kasanızı açın veya yerel dosya konumunu değiştirin.",
+          vaultUnlocked: "Açık",
+          vaultLocked: "Kilitli",
+          openVault: "Şifre Kasasını Aç",
+          showInFolder: "Klasörde Göster",
+          savePath: "Yolu Kaydet",
+          weatherHeading: "Yeni Sekme Hava Durumu Widget'ı",
+          weatherDesc: "Open-Meteo üzerinden yeni sekme köşesinde güncel hava durumunu gösterin.",
+          weatherPlaceholder: "Şehir adı (örn. İstanbul, Ankara, İzmir)",
+          saveCity: "Şehri Kaydet",
+          weatherEnabledMsg: "Hava durumu widget'ı açıldı.",
+          weatherDisabledMsg: "Hava durumu widget'ı gizlendi.",
+          weatherSavedMsg: (city) => `Hava durumu şehri "${city}" olarak kaydedildi.`,
+          shortcutsHeading: "Hızlı Erişim Kısayolları",
+          shortcutsDesc: "Yeni sekme sayfasında görünen kısayol kartlarını yönetin.",
+          restoreDefaults: "Varsayılanları Yükle",
+          scTitlePlaceholder: "Başlık (örn. Wikipedia)",
+          scUrlPlaceholder: "Adres (örn. wikipedia.org)",
+          add: "Ekle",
+          update: "Güncelle",
+          cancel: "İptal",
+          edit: "Düzenle",
+          remove: "Sil",
+          shortcutsEmpty: "Kayıtlı kısayol yok. Yukarıdan yeni kısayol ekleyebilirsiniz.",
+          bgHeading: "Yeni Sekme Arka Planı",
+          bgDesc: "Bilgisayarınızdan görsel yükleyin veya bir görsel URL'i girin.",
+          resetBg: "Varsayılana Sıfırla",
+          previewSub: "Yeni Sekme Önizleme",
+          chooseImage: "Bilgisayardan Görsel Seç",
+          bgUrlPlaceholder: "veya görsel URL'i yapıştırın (https://...)",
+          applyUrl: "URL Uygula",
+          dimming: "Karartma",
+          blur: "Bulanıklık",
+          bgSaved: "Arka plan görseli kaydedildi.",
+          bgTooLarge: "Görsel depolama sınırını aştı, daha küçük bir görsel seçin.",
+          bgSaveError: "Görsel kaydedilemedi.",
+          bgUrlRequired: "Lütfen geçerli bir görsel URL'i girin.",
+          bgUrlApplied: "Arka plan URL'i uygulandı.",
+          bgReset: "Arka plan varsayılana sıfırlandı.",
+          scriptsHeading: "Yerel Userscript Eklentileri",
+          scriptsDefaultDesc: "Yerel .js eklentilerinizi yönetin.",
+          scriptsFolderPrefix: "Klasör: ",
+          openFolder: "Klasörü Aç",
+          reload: "Yenile",
+          scriptsEmpty: "Yüklü .js userscript bulunamadı. Klasöre // @match kurallı .js dosyası ekleyip Yenile'ye basın.",
+          noMatchRule: "@match kuralı yok"
+        }
+      };
+
+      const langSelect = document.getElementById("lang-select");
+      const pageTitle = document.getElementById("page-title");
+      const pageSubtitle = document.getElementById("page-subtitle");
+      const langHeading = document.getElementById("lang-heading");
+      const langDesc = document.getElementById("lang-desc");
+      const adblockHeading = document.getElementById("adblock-heading");
+      const adblockDesc = document.getElementById("adblock-desc");
+      const vaultHeading = document.getElementById("vault-heading");
+      const vaultDesc = document.getElementById("vault-desc");
+      const weatherHeading = document.getElementById("weather-heading");
+      const weatherDesc = document.getElementById("weather-desc");
+      const shortcutsHeading = document.getElementById("shortcuts-heading");
+      const shortcutsDesc = document.getElementById("shortcuts-desc");
+      const bgHeading = document.getElementById("bg-heading");
+      const bgDesc = document.getElementById("bg-desc");
+      const previewSub = document.getElementById("preview-sub");
+      const bgFileLabel = document.getElementById("bg-file-label");
+      const dimLabel = document.getElementById("dim-label");
+      const blurLabel = document.getElementById("blur-label");
+      const scriptsHeading = document.getElementById("scripts-heading");
+
+      const shortcutForm = document.getElementById("shortcut-form");
+      const scTitle = document.getElementById("sc-title");
+      const scUrl = document.getElementById("sc-url");
+      const scSubmitBtn = document.getElementById("sc-submit-btn");
+      const scCancelBtn = document.getElementById("sc-cancel-btn");
+      const shortcutList = document.getElementById("shortcut-list");
+      const resetShortcutsBtn = document.getElementById("reset-shortcuts-btn");
+
+      const bgFile = document.getElementById("bg-file");
+      const bgUrlInput = document.getElementById("bg-url-input");
+      const applyUrlBtn = document.getElementById("apply-url-btn");
+      const dimSlider = document.getElementById("dim-slider");
+      const dimValue = document.getElementById("dim-value");
+      const blurSlider = document.getElementById("blur-slider");
+      const blurValue = document.getElementById("blur-value");
+      const previewImg = document.getElementById("preview-img");
+      const previewDim = document.getElementById("preview-dim");
+      const resetBgBtn = document.getElementById("reset-bg-btn");
+      const bgStatus = document.getElementById("bg-status");
+      const adblockToggle = document.getElementById("adblock-toggle");
+      const adblockToggleLabel = document.getElementById("adblock-toggle-label");
+      const vaultStatusPill = document.getElementById("vault-status-pill");
+      const openPasswordsBtn = document.getElementById("open-passwords-btn");
+      const vaultPathInput = document.getElementById("vault-path-input");
+      const saveVaultPathBtn = document.getElementById("save-vault-path-btn");
+      const openVaultFolderBtn = document.getElementById("open-vault-folder-btn");
+      const vaultPathStatus = document.getElementById("vault-path-status");
+      const weatherToggle = document.getElementById("weather-toggle");
+      const weatherToggleLabel = document.getElementById("weather-toggle-label");
+      const weatherCityInput = document.getElementById("weather-city-input");
+      const saveWeatherBtn = document.getElementById("save-weather-btn");
+      const weatherStatus = document.getElementById("weather-status");
+      const scriptsDirLabel = document.getElementById("scripts-dir-label");
+      const openScriptsDirBtn = document.getElementById("open-scripts-dir-btn");
+      const reloadScriptsBtn = document.getElementById("reload-scripts-btn");
+      const scriptsList = document.getElementById("scripts-list");
+
+      let currentLang = "en";
+      try {
+        const stored = window.localStorage.getItem(LANG_KEY);
+        if (stored === "tr" || stored === "en") {
+          currentLang = stored;
+        }
+      } catch (_) {}
+
+      let lastVaultUnlocked = false;
+      let lastScriptsDir = "";
+      let lastScripts = [];
+      let editingIndex = null;
+
+      function t() {
+        return I18N[currentLang] || I18N.en;
+      }
+
+      function sendIpc(payload) {
+        if (window.ipc && typeof window.ipc.postMessage === "function") {
+          window.ipc.postMessage(JSON.stringify(payload));
+        }
+      }
+
+      function applyLanguageUi(lang) {
+        currentLang = lang === "tr" ? "tr" : "en";
+        try {
+          window.localStorage.setItem(LANG_KEY, currentLang);
+        } catch (_) {}
+
+        const dict = t();
+        document.documentElement.lang = currentLang;
+        document.title = dict.docTitle;
+        langSelect.value = currentLang;
+
+        pageTitle.textContent = dict.pageTitle;
+        pageSubtitle.textContent = dict.pageSubtitle;
+        langHeading.textContent = dict.langHeading;
+        langDesc.textContent = dict.langDesc;
+
+        adblockHeading.textContent = dict.adblockHeading;
+        adblockDesc.textContent = dict.adblockDesc;
+        adblockToggleLabel.textContent = adblockToggle.checked ? dict.on : dict.off;
+
+        vaultHeading.textContent = dict.vaultHeading;
+        vaultDesc.innerHTML = dict.vaultDesc;
+        vaultStatusPill.textContent = lastVaultUnlocked ? dict.vaultUnlocked : dict.vaultLocked;
+        openPasswordsBtn.textContent = dict.openVault;
+        openVaultFolderBtn.textContent = dict.showInFolder;
+        saveVaultPathBtn.textContent = dict.savePath;
+
+        weatherHeading.textContent = dict.weatherHeading;
+        weatherDesc.textContent = dict.weatherDesc;
+        weatherToggleLabel.textContent = weatherToggle.checked ? dict.on : dict.off;
+        weatherCityInput.placeholder = dict.weatherPlaceholder;
+        saveWeatherBtn.textContent = dict.saveCity;
+
+        shortcutsHeading.textContent = dict.shortcutsHeading;
+        shortcutsDesc.textContent = dict.shortcutsDesc;
+        resetShortcutsBtn.textContent = dict.restoreDefaults;
+        scTitle.placeholder = dict.scTitlePlaceholder;
+        scUrl.placeholder = dict.scUrlPlaceholder;
+        scSubmitBtn.textContent = editingIndex === null ? dict.add : dict.update;
+        scCancelBtn.textContent = dict.cancel;
+
+        bgHeading.textContent = dict.bgHeading;
+        bgDesc.textContent = dict.bgDesc;
+        resetBgBtn.textContent = dict.resetBg;
+        previewSub.textContent = dict.previewSub;
+        bgFileLabel.textContent = dict.chooseImage;
+        bgUrlInput.placeholder = dict.bgUrlPlaceholder;
+        applyUrlBtn.textContent = dict.applyUrl;
+        dimLabel.textContent = dict.dimming;
+        blurLabel.textContent = dict.blur;
+
+        scriptsHeading.textContent = dict.scriptsHeading;
+        scriptsDirLabel.textContent = lastScriptsDir
+          ? `${dict.scriptsFolderPrefix}${lastScriptsDir}`
+          : dict.scriptsDefaultDesc;
+        openScriptsDirBtn.textContent = dict.openFolder;
+        reloadScriptsBtn.textContent = dict.reload;
+
+        renderShortcuts();
+        renderScripts(lastScripts);
+      }
+
+      window.applyLanguage = function (lang) {
+        applyLanguageUi(lang);
+      };
+
+      langSelect.addEventListener("change", () => {
+        const chosen = langSelect.value === "tr" ? "tr" : "en";
+        applyLanguageUi(chosen);
+        sendIpc({ type: "set_language", lang: chosen });
+      });
+
+      function setStatus(message, isError) {
+        bgStatus.textContent = message || "";
+        bgStatus.className = isError ? "status-msg error" : "status-msg";
+      }
+
+      function normalizeUrl(raw) {
+        const trimmed = raw.trim();
+        if (!trimmed) return "";
+        if (/^(https?|about|file|nere):\/\//i.test(trimmed)) {
+          return trimmed;
+        }
+        if (/^(localhost|\d{1,3}(\.\d{1,3}){3})(:\d+)?(\/|$)/i.test(trimmed)) {
+          return "http://" + trimmed;
+        }
+        return "https://" + trimmed;
+      }
+
+      function loadShortcuts() {
+        try {
+          const raw = window.localStorage.getItem(SHORTCUTS_KEY);
+          if (!raw) return DEFAULT_SHORTCUTS.slice();
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            return parsed.filter(
+              (item) => item && typeof item.title === "string" && typeof item.url === "string"
+            );
+          }
+        } catch (_) {}
+        return DEFAULT_SHORTCUTS.slice();
+      }
+
+      let shortcuts = loadShortcuts();
+
+      function saveShortcuts() {
+        try {
+          window.localStorage.setItem(SHORTCUTS_KEY, JSON.stringify(shortcuts));
+        } catch (_) {}
+      }
+
+      function resetEditForm() {
+        editingIndex = null;
+        scTitle.value = "";
+        scUrl.value = "";
+        scSubmitBtn.textContent = t().add;
+        scCancelBtn.style.display = "none";
+      }
+
+      function renderShortcuts() {
+        const dict = t();
+        if (shortcuts.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "empty-state";
+          empty.textContent = dict.shortcutsEmpty;
+          shortcutList.replaceChildren(empty);
+          return;
+        }
+
+        const fragment = document.createDocumentFragment();
+        shortcuts.forEach((item, index) => {
+          const row = document.createElement("div");
+          row.className = "shortcut-row";
+
+          const info = document.createElement("div");
+          info.className = "shortcut-info";
+
+          const titleEl = document.createElement("div");
+          titleEl.className = "shortcut-title";
+          titleEl.textContent = item.title;
+
+          const urlEl = document.createElement("div");
+          urlEl.className = "shortcut-url";
+          urlEl.textContent = item.url;
+
+          info.appendChild(titleEl);
+          info.appendChild(urlEl);
+
+          const actions = document.createElement("div");
+          actions.className = "row-actions";
+
+          const editBtn = document.createElement("button");
+          editBtn.type = "button";
+          editBtn.className = "btn btn-sm";
+          editBtn.textContent = dict.edit;
+          editBtn.addEventListener("click", () => {
+            editingIndex = index;
+            scTitle.value = item.title;
+            scUrl.value = item.url;
+            scSubmitBtn.textContent = t().update;
+            scCancelBtn.style.display = "inline-flex";
+            scTitle.focus();
+          });
+
+          const deleteBtn = document.createElement("button");
+          deleteBtn.type = "button";
+          deleteBtn.className = "btn btn-danger btn-sm";
+          deleteBtn.textContent = dict.remove;
+          deleteBtn.addEventListener("click", () => {
+            shortcuts.splice(index, 1);
+            saveShortcuts();
+            if (editingIndex === index) {
+              resetEditForm();
+            } else if (editingIndex !== null && editingIndex > index) {
+              editingIndex -= 1;
+            }
+            renderShortcuts();
+          });
+
+          actions.appendChild(editBtn);
+          actions.appendChild(deleteBtn);
+
+          row.appendChild(info);
+          row.appendChild(actions);
+          fragment.appendChild(row);
+        });
+
+        shortcutList.replaceChildren(fragment);
+      }
+
+      shortcutForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const title = scTitle.value.trim();
+        const url = normalizeUrl(scUrl.value);
+        if (!title || !url) return;
+
+        if (editingIndex === null) {
+          shortcuts.push({ title, url });
+        } else {
+          shortcuts[editingIndex] = { title, url };
+        }
+        saveShortcuts();
+        resetEditForm();
+        renderShortcuts();
+      });
+
+      scCancelBtn.addEventListener("click", resetEditForm);
+
+      resetShortcutsBtn.addEventListener("click", () => {
+        shortcuts = DEFAULT_SHORTCUTS.slice();
+        saveShortcuts();
+        resetEditForm();
+        renderShortcuts();
+      });
+
+      function loadBgConfig() {
+        try {
+          const raw = window.localStorage.getItem(BG_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            return {
+              image: typeof parsed.image === "string" ? parsed.image : "",
+              dim: Math.min(90, Math.max(0, Number(parsed.dim ?? 50) || 0)),
+              blur: Math.min(24, Math.max(0, Number(parsed.blur ?? 4) || 0))
+            };
+          }
+        } catch (_) {}
+        return { image: "", dim: 50, blur: 4 };
+      }
+
+      let bgConfig = loadBgConfig();
+
+      function renderBgPreview() {
+        dimSlider.value = String(bgConfig.dim);
+        dimValue.textContent = `${bgConfig.dim}%`;
+        blurSlider.value = String(bgConfig.blur);
+        blurValue.textContent = `${bgConfig.blur}px`;
+
+        if (bgConfig.image) {
+          previewImg.style.backgroundImage = `url("${bgConfig.image.replace(/"/g, '\\"')}")`;
+          previewImg.style.filter = bgConfig.blur > 0 ? `blur(${bgConfig.blur}px)` : "none";
+          previewDim.style.background = `rgba(10, 10, 14, ${(bgConfig.dim / 100).toFixed(2)})`;
+          bgUrlInput.value = bgConfig.image.startsWith("data:") ? "" : bgConfig.image;
+        } else {
+          previewImg.style.backgroundImage = "";
+          previewImg.style.filter = "none";
+          previewDim.style.background = "transparent";
+          bgUrlInput.value = "";
+        }
+      }
+
+      function saveBgConfig(successMsg) {
+        try {
+          if (!bgConfig.image) {
+            window.localStorage.removeItem(BG_KEY);
+          } else {
+            window.localStorage.setItem(BG_KEY, JSON.stringify(bgConfig));
+          }
+          renderBgPreview();
+          if (successMsg) setStatus(successMsg, false);
+          return true;
+        } catch (_) {
+          return false;
+        }
+      }
+
+      function compressDataUrl(dataUrl, callback) {
+        const img = new Image();
+        img.onload = () => {
+          const maxWidth = 1920;
+          const maxHeight = 1080;
+          let width = img.naturalWidth || img.width;
+          let height = img.naturalHeight || img.height;
+          const scale = Math.min(1, maxWidth / width, maxHeight / height);
+          width = Math.max(1, Math.round(width * scale));
+          height = Math.max(1, Math.round(height * scale));
+
+          const canvas = document.createElement("canvas");
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext("2d");
+          if (!ctx) {
+            callback(null);
+            return;
+          }
+          ctx.drawImage(img, 0, 0, width, height);
+          callback(canvas.toDataURL("image/jpeg", 0.84));
+        };
+        img.onerror = () => callback(null);
+        img.src = dataUrl;
+      }
+
+      bgFile.addEventListener("change", () => {
+        const file = bgFile.files && bgFile.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = () => {
+          const result = typeof reader.result === "string" ? reader.result : "";
+          if (!result) return;
+
+          const trySave = (imgData) => {
+            bgConfig.image = imgData;
+            if (saveBgConfig(t().bgSaved)) {
+              return;
+            }
+            setStatus(t().bgTooLarge, true);
+          };
+
+          if (result.length > 2_000_000) {
+            compressDataUrl(result, (compressed) => {
+              if (compressed) {
+                trySave(compressed);
+              } else {
+                trySave(result);
+              }
+            });
+          } else {
+            bgConfig.image = result;
+            if (!saveBgConfig(t().bgSaved)) {
+              compressDataUrl(result, (compressed) => {
+                if (compressed) {
+                  trySave(compressed);
+                } else {
+                  setStatus(t().bgSaveError, true);
+                }
+              });
+            }
+          }
+        };
+        reader.readAsDataURL(file);
+        bgFile.value = "";
+      });
+
+      applyUrlBtn.addEventListener("click", () => {
+        const url = bgUrlInput.value.trim();
+        if (!url) {
+          setStatus(t().bgUrlRequired, true);
+          return;
+        }
+        bgConfig.image = normalizeUrl(url);
+        saveBgConfig(t().bgUrlApplied);
+      });
+
+      dimSlider.addEventListener("input", () => {
+        bgConfig.dim = Number(dimSlider.value) || 0;
+        saveBgConfig("");
+      });
+
+      blurSlider.addEventListener("input", () => {
+        bgConfig.blur = Number(blurSlider.value) || 0;
+        saveBgConfig("");
+      });
+
+      resetBgBtn.addEventListener("click", () => {
+        bgConfig = { image: "", dim: 50, blur: 4 };
+        saveBgConfig(t().bgReset);
+      });
+
+      function renderScripts(scripts) {
+        lastScripts = Array.isArray(scripts) ? scripts : [];
+        const dict = t();
+        if (lastScripts.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "empty-state";
+          empty.textContent = dict.scriptsEmpty;
+          scriptsList.replaceChildren(empty);
+          return;
+        }
+
+        const fragment = document.createDocumentFragment();
+        for (const sc of lastScripts) {
+          const row = document.createElement("div");
+          row.className = "script-row";
+
+          const meta = document.createElement("div");
+          meta.className = "script-meta";
+
+          const name = document.createElement("div");
+          name.className = "script-name";
+          name.textContent = sc.name || sc.file_name;
+
+          const sub = document.createElement("div");
+          sub.className = "script-sub";
+          const matchesText = Array.isArray(sc.matches) && sc.matches.length > 0
+            ? sc.matches.join(", ")
+            : dict.noMatchRule;
+          sub.textContent = `${sc.file_name} • ${matchesText}`;
+
+          meta.appendChild(name);
+          meta.appendChild(sub);
+
+          const label = document.createElement("label");
+          label.className = "switch-label";
+          const checkbox = document.createElement("input");
+          checkbox.type = "checkbox";
+          checkbox.checked = Boolean(sc.enabled);
+          const text = document.createElement("span");
+          text.textContent = checkbox.checked ? dict.on : dict.off;
+          checkbox.addEventListener("change", () => {
+            sc.enabled = checkbox.checked;
+            text.textContent = checkbox.checked ? t().on : t().off;
+            sendIpc({
+              type: "toggle_userscript",
+              file_name: sc.file_name,
+              enabled: checkbox.checked
+            });
+          });
+
+          label.appendChild(checkbox);
+          label.appendChild(text);
+
+          row.appendChild(meta);
+          row.appendChild(label);
+          fragment.appendChild(row);
+        }
+
+        scriptsList.replaceChildren(fragment);
+      }
+
+      async function loadSettingsMeta() {
+        try {
+          const res = await fetch("/api/settings-meta");
+          const data = await res.json();
+          const adblockOn = data.adblock_enabled !== false;
+          adblockToggle.checked = adblockOn;
+
+          lastVaultUnlocked = Boolean(data.vault_unlocked);
+          vaultStatusPill.className = lastVaultUnlocked ? "status-pill active" : "status-pill";
+
+          if (data.vault_path) {
+            vaultPathInput.value = data.vault_path;
+          }
+          lastScriptsDir = data.scripts_dir || "";
+          lastScripts = Array.isArray(data.scripts) ? data.scripts : [];
+
+          if (typeof data.language === "string") {
+            applyLanguageUi(data.language);
+          } else {
+            applyLanguageUi(currentLang);
+          }
+        } catch (_) {}
+      }
+
+      function loadWeatherConfig() {
+        try {
+          const raw = window.localStorage.getItem(WEATHER_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            return {
+              enabled: parsed.enabled !== false,
+              city: typeof parsed.city === "string" && parsed.city.trim() ? parsed.city.trim() : "Istanbul"
+            };
+          }
+        } catch (_) {}
+        return { enabled: true, city: "Istanbul" };
+      }
+
+      let weatherConfig = loadWeatherConfig();
+
+      function syncWeatherUi() {
+        weatherToggle.checked = weatherConfig.enabled;
+        weatherToggleLabel.textContent = weatherConfig.enabled ? t().on : t().off;
+        weatherCityInput.value = weatherConfig.city;
+      }
+
+      function saveWeatherConfig(msg) {
+        try {
+          window.localStorage.setItem(WEATHER_KEY, JSON.stringify(weatherConfig));
+          syncWeatherUi();
+          if (msg) {
+            weatherStatus.textContent = msg;
+            weatherStatus.className = "status-msg";
+          }
+        } catch (_) {}
+      }
+
+      adblockToggle.addEventListener("change", () => {
+        adblockToggleLabel.textContent = adblockToggle.checked ? t().on : t().off;
+        sendIpc({ type: "toggle_adblock" });
+      });
+
+      openPasswordsBtn.addEventListener("click", () => {
+        sendIpc({ type: "open_passwords" });
+      });
+
+      weatherToggle.addEventListener("change", () => {
+        weatherConfig.enabled = weatherToggle.checked;
+        saveWeatherConfig(
+          weatherConfig.enabled ? t().weatherEnabledMsg : t().weatherDisabledMsg
+        );
+      });
+
+      saveWeatherBtn.addEventListener("click", () => {
+        const city = weatherCityInput.value.trim();
+        weatherConfig.city = city || "Istanbul";
+        saveWeatherConfig(t().weatherSavedMsg(weatherConfig.city));
+      });
+
+      weatherCityInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          saveWeatherBtn.click();
+        }
+      });
+
+      window.refreshSettingsMeta = function (feedback) {
+        if (feedback && feedback.error) {
+          vaultPathStatus.textContent = feedback.error;
+          vaultPathStatus.className = "status-msg error";
+        } else if (feedback && feedback.message) {
+          vaultPathStatus.textContent = feedback.message;
+          vaultPathStatus.className = "status-msg";
+        }
+        loadSettingsMeta();
+      };
+
+      saveVaultPathBtn.addEventListener("click", () => {
+        const path = vaultPathInput.value.trim();
+        if (!path) return;
+        sendIpc({ type: "vault_set_path", path });
+      });
+
+      openVaultFolderBtn.addEventListener("click", () => {
+        const path = vaultPathInput.value.trim();
+        if (path) {
+          sendIpc({ type: "show_in_folder", path });
+        }
+      });
+
+      openScriptsDirBtn.addEventListener("click", () => {
+        sendIpc({ type: "open_scripts_dir" });
+      });
+
+      reloadScriptsBtn.addEventListener("click", () => {
+        sendIpc({ type: "reload_userscripts" });
+      });
+
+      renderBgPreview();
+      syncWeatherUi();
+      applyLanguageUi(currentLang);
+      loadSettingsMeta();
+    })();
+  </script>
+</body>
+</html>

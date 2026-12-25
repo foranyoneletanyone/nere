@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>New Tab</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 50% 18%, rgba(96, 165, 250, 0.08), transparent 46%),
+        radial-gradient(circle at 80% 80%, rgba(168, 85, 247, 0.05), transparent 42%),
+        #0f0f12;
+      color: #f4f4f5;
+      font-family: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      overflow-x: hidden;
+    }
+
+    #bg-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      transform: scale(1.06);
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      pointer-events: none;
+    }
+
+    #bg-layer.active {
+      opacity: 1;
+    }
+
+    #bg-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      background: transparent;
+      pointer-events: none;
+    }
+
+    .container {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 580px;
+      padding: 8vh 20px 32px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .clock-block {
+      text-align: center;
+      user-select: none;
+      text-shadow: 0 2px 16px rgba(0, 0, 0, 0.35);
+    }
+
+    #clock {
+      font-size: 52px;
+      font-weight: 300;
+      letter-spacing: -0.03em;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      color: #fafafa;
+    }
+
+    #date {
+      margin-top: 6px;
+      font-size: 13px;
+      font-weight: 400;
+      color: #d4d4d8;
+      letter-spacing: 0.01em;
+    }
+
+    .search-shell {
+      position: relative;
+      width: 100%;
+      max-width: 520px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 6px 4px 12px;
+      border-radius: 12px;
+      background: rgba(20, 20, 25, 0.62);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .suggest-box {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      right: 0;
+      z-index: 30;
+      padding: 4px;
+      border-radius: 12px;
+      background: rgba(24, 24, 30, 0.96);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(16px);
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .suggest-box.open {
+      display: flex;
+    }
+
+    .suggest-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 36px;
+      padding: 0 10px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .suggest-item:hover,
+    .suggest-item.selected {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .suggest-text {
+      flex: 1 1 0;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .suggest-label {
+      color: #fafafa;
+      font-size: 12.5px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .suggest-sub {
+      color: #a1a1aa;
+      font-size: 11px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .search-shell:focus-within {
+      background: rgba(20, 20, 25, 0.78);
+      border-color: rgba(96, 165, 250, 0.6);
+      box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.14);
+    }
+
+    #search-input {
+      flex: 1 1 0;
+      min-width: 0;
+      height: 30px;
+      border: none;
+      background: transparent;
+      color: #fafafa;
+      font-family: inherit;
+      font-size: 13.5px;
+      outline: none;
+    }
+
+    #search-input::placeholder {
+      color: #a1a1aa;
+    }
+
+    .shortcuts-grid {
+      width: 100%;
+      max-width: 520px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+      gap: 8px;
+    }
+
+    .tile {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 74px;
+      padding: 8px 6px;
+      border-radius: 11px;
+      background: rgba(20, 20, 25, 0.56);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: #e4e4e7;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 0.14s ease, background-color 0.14s ease, border-color 0.14s ease;
+      user-select: none;
+    }
+
+    .tile:hover {
+      transform: translateY(-2px);
+      background: rgba(30, 30, 38, 0.74);
+      border-color: rgba(255, 255, 255, 0.2);
+      color: #fafafa;
+    }
+
+    .tile-badge {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #fafafa;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .tile-label {
+      width: 100%;
+      text-align: center;
+      font-size: 11px;
+      color: #e4e4e7;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .weather-widget {
+      position: fixed;
+      top: 16px;
+      right: 18px;
+      z-index: 5;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 13px;
+      border-radius: 12px;
+      background: rgba(20, 20, 25, 0.56);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: #f4f4f5;
+      user-select: none;
+      max-width: 260px;
+    }
+
+    .weather-widget.visible {
+      display: flex;
+    }
+
+    .weather-icon {
+      font-size: 22px;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+
+    .weather-body {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .weather-top {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    .weather-temp {
+      font-size: 15px;
+      font-weight: 600;
+      color: #fafafa;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .weather-city {
+      font-size: 12px;
+      color: #e4e4e7;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .weather-meta {
+      font-size: 11px;
+      color: #a1a1aa;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  </style>
+</head>
+<body>
+  <div id="bg-layer" aria-hidden="true"></div>
+  <div id="bg-overlay" aria-hidden="true"></div>
+
+  <aside id="weather-widget" class="weather-widget" aria-label="Weather">
+    <div id="weather-icon" class="weather-icon">&#9925;</div>
+    <div class="weather-body">
+      <div class="weather-top">
+        <span id="weather-temp" class="weather-temp">--&deg;</span>
+        <span id="weather-city" class="weather-city">Istanbul</span>
+      </div>
+      <div id="weather-meta" class="weather-meta">Loading...</div>
+    </div>
+  </aside>
+
+  <main class="container">
+    <section class="clock-block" aria-live="off">
+      <div id="clock">00:00</div>
+      <div id="date"></div>
+    </section>
+
+    <form id="search-form" class="search-shell" autocomplete="off">
+      <input
+        id="search-input"
+        type="text"
+        spellcheck="false"
+        placeholder="Search Google or enter address..."
+        aria-label="Search bar"
+        autofocus
+      />
+      <div id="suggest-box" class="suggest-box" role="listbox"></div>
+    </form>
+
+    <section id="shortcuts-grid" class="shortcuts-grid" aria-label="Quick access"></section>
+  </main>
+
+  <script>
+    (function () {
+      const LANG_KEY = "nere_lang";
+      const SHORTCUTS_KEY = "nere_shortcuts";
+      const BG_KEY = "nere_newtab_bg";
+      const WEATHER_KEY = "nere_weather_config";
+
+      const I18N = {
+        en: {
+          title: "New Tab",
+          locale: "en-US",
+          defaultCity: "Istanbul",
+          searchPlaceholder: "Search Google or enter address...",
+          weatherLoading: "Loading...",
+          weatherUnavailable: "Unavailable",
+          weatherOffline: "Offline",
+          weatherMeta: (feels, hum, desc) => `Feels ${feels}\u00b0 \u2022 Humidity ${hum}% \u2022 ${desc}`
+        },
+        tr: {
+          title: "Yeni Sekme",
+          locale: "tr-TR",
+          defaultCity: "İstanbul",
+          searchPlaceholder: "Google'da ara veya adres gir...",
+          weatherLoading: "Yükleniyor...",
+          weatherUnavailable: "Veri alınamadı",
+          weatherOffline: "Bağlantı yok",
+          weatherMeta: (feels, hum, desc) => `Hissedilen ${feels}\u00b0 \u2022 Nem %${hum} \u2022 ${desc}`
+        }
+      };
+
+      const DEFAULT_SHORTCUTS = [
+        { title: "YouTube", url: "https://www.youtube.com" },
+        { title: "GitHub", url: "https://github.com" },
+        { title: "X", url: "https://x.com" },
+        { title: "ChatGPT", url: "https://chatgpt.com" },
+        { title: "Reddit", url: "https://www.reddit.com" }
+      ];
+
+      const BADGE_COLORS = [
+        "rgba(239, 68, 68, 0.24)",
+        "rgba(59, 130, 246, 0.24)",
+        "rgba(16, 185, 129, 0.24)",
+        "rgba(168, 85, 247, 0.24)",
+        "rgba(249, 115, 22, 0.24)",
+        "rgba(236, 72, 153, 0.24)"
+      ];
+
+      const bgLayer = document.getElementById("bg-layer");
+      const bgOverlay = document.getElementById("bg-overlay");
+      const clockEl = document.getElementById("clock");
+      const dateEl = document.getElementById("date");
+      const searchForm = document.getElementById("search-form");
+      const searchInput = document.getElementById("search-input");
+      const suggestBox = document.getElementById("suggest-box");
+      const gridEl = document.getElementById("shortcuts-grid");
+      const weatherWidget = document.getElementById("weather-widget");
+      const weatherIcon = document.getElementById("weather-icon");
+      const weatherTemp = document.getElementById("weather-temp");
+      const weatherCity = document.getElementById("weather-city");
+      const weatherMeta = document.getElementById("weather-meta");
+
+      let currentLang = storageGet(LANG_KEY) === "tr" ? "tr" : "en";
+      let suggestItems = [];
+      let selectedSuggest = -1;
+      let suggestTimer = null;
+      let suggestSeq = 0;
+
+      function storageGet(key) {
+        try {
+          return window.localStorage.getItem(key);
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function storageSet(key, value) {
+        try {
+          window.localStorage.setItem(key, value);
+        } catch (_) {}
+      }
+
+      function t() {
+        return I18N[currentLang] || I18N.en;
+      }
+
+      function applyLanguageInternal(lang, shouldRefreshWeather) {
+        currentLang = lang === "tr" ? "tr" : "en";
+        storageSet(LANG_KEY, currentLang);
+        const dict = t();
+        document.documentElement.lang = currentLang;
+        document.title = dict.title;
+        searchInput.placeholder = dict.searchPlaceholder;
+        updateClock();
+        if (shouldRefreshWeather) {
+          refreshWeather();
+        }
+      }
+
+      window.applyLanguage = function (lang) {
+        applyLanguageInternal(lang, true);
+      };
+
+      function applyBackground() {
+        const raw = storageGet(BG_KEY);
+        if (!raw) {
+          bgLayer.classList.remove("active");
+          bgLayer.style.backgroundImage = "";
+          bgLayer.style.filter = "";
+          bgOverlay.style.background = "transparent";
+          return;
+        }
+
+        try {
+          const cfg = JSON.parse(raw);
+          const image = cfg && typeof cfg.image === "string" ? cfg.image.trim() : "";
+          if (!image) {
+            bgLayer.classList.remove("active");
+            bgLayer.style.backgroundImage = "";
+            bgLayer.style.filter = "";
+            bgOverlay.style.background = "transparent";
+            return;
+          }
+
+          const dim = Math.min(90, Math.max(0, Number(cfg.dim ?? 50) || 0));
+          const blur = Math.min(24, Math.max(0, Number(cfg.blur ?? 4) || 0));
+          bgLayer.style.backgroundImage = `url("${image.replace(/"/g, '\\"')}")`;
+          bgLayer.style.filter = blur > 0 ? `blur(${blur}px)` : "none";
+          bgLayer.classList.add("active");
+          bgOverlay.style.background = `rgba(10, 10, 14, ${(dim / 100).toFixed(2)})`;
+        } catch (_) {
+          bgLayer.classList.remove("active");
+        }
+      }
+
+      function loadShortcuts() {
+        const raw = storageGet(SHORTCUTS_KEY);
+        if (!raw) return DEFAULT_SHORTCUTS.slice();
+        try {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            return parsed.filter(
+              (item) => item && typeof item.title === "string" && typeof item.url === "string"
+            );
+          }
+        } catch (_) {}
+        return DEFAULT_SHORTCUTS.slice();
+      }
+
+      function resolveSearchOrUrl(raw) {
+        let trimmed = raw.trim();
+        if (!trimmed) return "";
+        if (
+          trimmed.length >= 2 &&
+          ((trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+            (trimmed.startsWith("'") && trimmed.endsWith("'")))
+        ) {
+          trimmed = trimmed.slice(1, -1).trim();
+        }
+        if (/^(https?|about|file|nere):\/\//i.test(trimmed)) {
+          return trimmed;
+        }
+        if (/^[a-zA-Z]:[\\/]/.test(trimmed)) {
+          const slashPath = trimmed.replace(/\\/g, "/");
+          const encodedPath = slashPath
+            .split("/")
+            .map((seg, idx) => (idx === 0 && /^[a-zA-Z]:$/.test(seg) ? seg : encodeURIComponent(seg)))
+            .join("/");
+          return "file:///" + encodedPath;
+        }
+        if (!/\s/.test(trimmed)) {
+          const authority = trimmed.split(/[/?#]/)[0];
+          if (/^(localhost|\d{1,3}(\.\d{1,3}){3})(:\d+)?$/i.test(authority)) {
+            return "http://" + trimmed;
+          }
+          if (/^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}(:\d+)?$/i.test(authority)) {
+            return "https://" + trimmed;
+          }
+        }
+        const encoded = encodeURIComponent(trimmed);
+        return "https://www.google.com/search?q=" + encoded;
+      }
+
+      function hideSuggestions() {
+        suggestItems = [];
+        selectedSuggest = -1;
+        suggestBox.classList.remove("open");
+        suggestBox.replaceChildren();
+      }
+
+      function renderSuggestions() {
+        if (suggestItems.length === 0) {
+          suggestBox.classList.remove("open");
+          suggestBox.replaceChildren();
+          return;
+        }
+        const fragment = document.createDocumentFragment();
+        suggestItems.slice(0, 3).forEach((item, index) => {
+          const row = document.createElement("div");
+          row.className = index === selectedSuggest ? "suggest-item selected" : "suggest-item";
+          row.addEventListener("mousedown", (event) => {
+            event.preventDefault();
+            const target = resolveSearchOrUrl(item.value);
+            if (target) window.location.href = target;
+          });
+
+          const icon = document.createElement("span");
+          icon.textContent = item.kind === "history" ? "\u{1F552}" : "\u{1F50D}";
+
+          const text = document.createElement("div");
+          text.className = "suggest-text";
+          const label = document.createElement("div");
+          label.className = "suggest-label";
+          label.textContent = item.label || item.value;
+          const sub = document.createElement("div");
+          sub.className = "suggest-sub";
+          sub.textContent = item.sublabel || "";
+          text.appendChild(label);
+          text.appendChild(sub);
+
+          row.appendChild(icon);
+          row.appendChild(text);
+          fragment.appendChild(row);
+        });
+        suggestBox.replaceChildren(fragment);
+        suggestBox.classList.add("open");
+      }
+
+      searchInput.addEventListener("input", () => {
+        const q = searchInput.value.trim();
+        window.clearTimeout(suggestTimer);
+        if (!q) {
+          hideSuggestions();
+          return;
+        }
+        const seq = ++suggestSeq;
+        suggestTimer = window.setTimeout(async () => {
+          try {
+            const res = await fetch(`/api/suggest?q=${encodeURIComponent(q)}`);
+            const data = await res.json();
+            if (seq !== suggestSeq) return;
+            suggestItems = Array.isArray(data) ? data.slice(0, 3) : [];
+            selectedSuggest = -1;
+            renderSuggestions();
+          } catch (_) {
+            hideSuggestions();
+          }
+        }, 150);
+      });
+
+      searchInput.addEventListener("keydown", (event) => {
+        if (suggestItems.length === 0) return;
+        if (event.key === "ArrowDown") {
+          event.preventDefault();
+          selectedSuggest = (selectedSuggest + 1) % suggestItems.length;
+          renderSuggestions();
+        } else if (event.key === "ArrowUp") {
+          event.preventDefault();
+          selectedSuggest = selectedSuggest <= 0 ? suggestItems.length - 1 : selectedSuggest - 1;
+          renderSuggestions();
+        } else if (event.key === "Escape") {
+          event.preventDefault();
+          hideSuggestions();
+        }
+      });
+
+      searchInput.addEventListener("blur", () => {
+        window.setTimeout(hideSuggestions, 140);
+      });
+
+      searchForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const raw = selectedSuggest >= 0 && suggestItems[selectedSuggest]
+          ? suggestItems[selectedSuggest].value
+          : searchInput.value;
+        const target = resolveSearchOrUrl(raw);
+        if (target) {
+          window.location.href = target;
+        }
+      });
+
+      function badgeColorFor(title) {
+        let hash = 0;
+        for (let i = 0; i < title.length; i++) {
+          hash = (hash * 31 + title.charCodeAt(i)) >>> 0;
+        }
+        return BADGE_COLORS[hash % BADGE_COLORS.length];
+      }
+
+      function renderShortcuts() {
+        const shortcuts = loadShortcuts();
+        const fragment = document.createDocumentFragment();
+
+        for (const item of shortcuts) {
+          const tile = document.createElement("a");
+          tile.className = "tile";
+          tile.href = item.url;
+          tile.title = item.url;
+
+          const badge = document.createElement("div");
+          badge.className = "tile-badge";
+          badge.style.backgroundColor = badgeColorFor(item.title);
+          badge.textContent = (item.title.trim()[0] || "?").toUpperCase();
+
+          const label = document.createElement("span");
+          label.className = "tile-label";
+          label.textContent = item.title;
+
+          tile.appendChild(badge);
+          tile.appendChild(label);
+          fragment.appendChild(tile);
+        }
+
+        gridEl.replaceChildren(fragment);
+      }
+
+      function updateClock() {
+        const now = new Date();
+        const hh = String(now.getHours()).padStart(2, "0");
+        const mm = String(now.getMinutes()).padStart(2, "0");
+        clockEl.textContent = `${hh}:${mm}`;
+        try {
+          dateEl.textContent = new Intl.DateTimeFormat(t().locale, {
+            weekday: "long",
+            day: "numeric",
+            month: "long",
+            year: "numeric"
+          }).format(now);
+        } catch (_) {
+          dateEl.textContent = now.toDateString();
+        }
+      }
+
+      function loadWeatherConfig() {
+        const fallbackCity = t().defaultCity;
+        const raw = storageGet(WEATHER_KEY);
+        if (raw) {
+          try {
+            const parsed = JSON.parse(raw);
+            return {
+              enabled: parsed.enabled !== false,
+              city: typeof parsed.city === "string" && parsed.city.trim() ? parsed.city.trim() : fallbackCity
+            };
+          } catch (_) {}
+        }
+        return { enabled: true, city: fallbackCity };
+      }
+
+      async function refreshWeather() {
+        const dict = t();
+        const cfg = loadWeatherConfig();
+        if (!cfg.enabled) {
+          weatherWidget.classList.remove("visible");
+          return;
+        }
+
+        weatherCity.textContent = cfg.city;
+        weatherMeta.textContent = dict.weatherLoading;
+        weatherWidget.classList.add("visible");
+        try {
+          const res = await fetch(`/api/weather?city=${encodeURIComponent(cfg.city)}`);
+          const payload = await res.json();
+          if (payload && payload.ok && payload.data) {
+            const d = payload.data;
+            weatherIcon.textContent = d.icon || "\u26c5";
+            weatherTemp.textContent = `${Math.round(d.temperature_c)}\u00b0C`;
+            weatherCity.textContent = d.city || cfg.city;
+            weatherMeta.textContent = dict.weatherMeta(
+              Math.round(d.apparent_c),
+              d.humidity,
+              d.description
+            );
+          } else if (payload && payload.offline) {
+            weatherIcon.textContent = "\u2601\ufe0f";
+            weatherTemp.textContent = "--\u00b0";
+            weatherMeta.textContent = dict.weatherOffline;
+          } else {
+            weatherIcon.textContent = "\u2601\ufe0f";
+            weatherTemp.textContent = "--\u00b0";
+            weatherMeta.textContent = (payload && payload.error) || dict.weatherUnavailable;
+          }
+        } catch (_) {
+          weatherIcon.textContent = "\u2601\ufe0f";
+          weatherTemp.textContent = "--\u00b0";
+          weatherMeta.textContent = dict.weatherOffline;
+        }
+      }
+
+      window.addEventListener("storage", (event) => {
+        if (event.key === SHORTCUTS_KEY) {
+          renderShortcuts();
+        } else if (event.key === BG_KEY) {
+          applyBackground();
+        } else if (event.key === WEATHER_KEY) {
+          refreshWeather();
+        } else if (event.key === LANG_KEY && event.newValue) {
+          applyLanguageInternal(event.newValue, true);
+        }
+      });
+
+      applyLanguageInternal(currentLang, false);
+      applyBackground();
+      renderShortcuts();
+      updateClock();
+      window.setInterval(updateClock, 1000);
+
+      fetch("/api/lang")
+        .then((r) => r.json())
+        .then((d) => applyLanguageInternal(d && d.language ? d.language : "en", true))
+        .catch(() => refreshWeather());
+    })();
+  </script>
+</body>
+</html>
