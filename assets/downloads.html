@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Downloads</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100vh;
+      background-color: #0f0f12;
+      color: #f4f4f5;
+      font-family: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+      font-size: 13.5px;
+    }
+
+    .page {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 28px 24px 56px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .top-bar h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 600;
+      color: #fafafa;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      margin-top: 6px;
+      font-size: 12.5px;
+      color: #a1a1aa;
+    }
+
+    .btn {
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid #3f3f46;
+      background: #27272a;
+      color: #e4e4e7;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+    }
+
+    .btn:hover {
+      background: #323238;
+      border-color: #52525b;
+      color: #fafafa;
+    }
+
+    .list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .download-card {
+      padding: 14px 16px;
+      border-radius: 12px;
+      background: #16161b;
+      border: 1px solid #27272f;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .dl-info {
+      flex: 1 1 0;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .dl-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .dl-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: #fafafa;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .status-badge {
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 500;
+      flex-shrink: 0;
+    }
+
+    .status-in_progress {
+      background: rgba(59, 130, 246, 0.16);
+      color: #93c5fd;
+    }
+
+    .status-completed {
+      background: rgba(34, 197, 94, 0.16);
+      color: #86efac;
+    }
+
+    .status-failed {
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+    }
+
+    .dl-meta {
+      font-size: 11.5px;
+      color: #a1a1aa;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .dl-url {
+      font-size: 11.5px;
+      color: #71717a;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .empty-state {
+      padding: 28px;
+      border-radius: 12px;
+      background: #16161b;
+      border: 1px solid #27272f;
+      color: #a1a1aa;
+      font-size: 13px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="top-bar">
+      <div>
+        <h1 id="page-title">Downloads</h1>
+        <div id="count-line" class="subtitle">Loading...</div>
+      </div>
+      <button id="refresh-btn" class="btn" type="button">Refresh</button>
+    </header>
+
+    <section id="downloads-list" class="list"></section>
+  </main>
+
+  <script>
+    (function () {
+      const LANG_KEY = "nere_lang";
+      const I18N = {
+        en: {
+          title: "Downloads",
+          locale: "en-US",
+          refresh: "Refresh",
+          loading: "Loading...",
+          noDownloads: "No downloads yet.",
+          emptyBody: "Files you download will appear here.",
+          fileCount: (n) => `${n} ${n === 1 ? "file" : "files"}`,
+          loadError: "Failed to load downloads.",
+          inProgress: "Downloading",
+          completed: "Completed",
+          failed: "Failed",
+          fallbackFile: "File",
+          showInFolder: "Show in Folder"
+        },
+        tr: {
+          title: "İndirilenler",
+          locale: "tr-TR",
+          refresh: "Yenile",
+          loading: "Yükleniyor...",
+          noDownloads: "Henüz indirilen dosya yok.",
+          emptyBody: "İndirdiğiniz dosyalar burada görünecektir.",
+          fileCount: (n) => `${n} dosya`,
+          loadError: "İndirme listesi yüklenemedi.",
+          inProgress: "İndiriliyor",
+          completed: "Tamamlandı",
+          failed: "Başarısız",
+          fallbackFile: "Dosya",
+          showInFolder: "Klasörde Göster"
+        }
+      };
+
+      const pageTitle = document.getElementById("page-title");
+      const countLine = document.getElementById("count-line");
+      const listEl = document.getElementById("downloads-list");
+      const refreshBtn = document.getElementById("refresh-btn");
+
+      let currentLang = (function () {
+        try { return window.localStorage.getItem(LANG_KEY) === "tr" ? "tr" : "en"; } catch (_) { return "en"; }
+      })();
+      let latestItems = [];
+
+      function t() {
+        return I18N[currentLang] || I18N.en;
+      }
+
+      function sendIpc(payload) {
+        if (window.ipc && typeof window.ipc.postMessage === "function") {
+          window.ipc.postMessage(JSON.stringify(payload));
+        }
+      }
+
+      function statusLabel(status) {
+        const dict = t();
+        if (status === "in_progress") return dict.inProgress;
+        if (status === "completed") return dict.completed;
+        return dict.failed;
+      }
+
+      function formatTimestamp(unixSecs) {
+        const d = new Date(unixSecs * 1000);
+        try {
+          return new Intl.DateTimeFormat(t().locale, {
+            day: "numeric",
+            month: "short",
+            year: "numeric",
+            hour: "2-digit",
+            minute: "2-digit"
+          }).format(d);
+        } catch (_) {
+          return d.toLocaleString();
+        }
+      }
+
+      function applyStatic() {
+        const dict = t();
+        document.documentElement.lang = currentLang;
+        document.title = dict.title;
+        pageTitle.textContent = dict.title;
+        refreshBtn.textContent = dict.refresh;
+      }
+
+      function renderDownloads(items) {
+        const dict = t();
+        latestItems = items;
+        countLine.textContent = items.length === 0 ? dict.noDownloads : dict.fileCount(items.length);
+
+        if (items.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "empty-state";
+          empty.textContent = dict.emptyBody;
+          listEl.replaceChildren(empty);
+          return;
+        }
+
+        const fragment = document.createDocumentFragment();
+        for (const item of items) {
+          const card = document.createElement("div");
+          card.className = "download-card";
+
+          const info = document.createElement("div");
+          info.className = "dl-info";
+
+          const head = document.createElement("div");
+          head.className = "dl-head";
+
+          const name = document.createElement("span");
+          name.className = "dl-name";
+          name.textContent = item.file_name || dict.fallbackFile;
+
+          const badge = document.createElement("span");
+          badge.className = `status-badge status-${item.status}`;
+          badge.textContent = statusLabel(item.status);
+
+          head.appendChild(name);
+          head.appendChild(badge);
+
+          const meta = document.createElement("div");
+          meta.className = "dl-meta";
+          meta.textContent = `${formatTimestamp(item.started_at)} • ${item.target_path}`;
+
+          const urlEl = document.createElement("div");
+          urlEl.className = "dl-url";
+          urlEl.textContent = item.source_url;
+
+          info.appendChild(head);
+          info.appendChild(meta);
+          info.appendChild(urlEl);
+
+          const openBtn = document.createElement("button");
+          openBtn.type = "button";
+          openBtn.className = "btn";
+          openBtn.textContent = dict.showInFolder;
+          openBtn.addEventListener("click", () => {
+            sendIpc({ type: "show_in_folder", path: item.target_path });
+          });
+
+          card.appendChild(info);
+          card.appendChild(openBtn);
+          fragment.appendChild(card);
+        }
+
+        listEl.replaceChildren(fragment);
+      }
+
+      async function loadDownloads() {
+        try {
+          const res = await fetch("/api/downloads");
+          const items = await res.json();
+          renderDownloads(Array.isArray(items) ? items : []);
+        } catch (_) {
+          countLine.textContent = t().loadError;
+        }
+      }
+
+      window.applyLanguage = function (lang) {
+        currentLang = lang === "tr" ? "tr" : "en";
+        try { window.localStorage.setItem(LANG_KEY, currentLang); } catch (_) {}
+        applyStatic();
+        renderDownloads(latestItems);
+      };
+
+      window.refreshDownloads = loadDownloads;
+      refreshBtn.addEventListener("click", loadDownloads);
+
+      applyStatic();
+      fetch("/api/lang")
+        .then((r) => r.json())
+        .then((d) => {
+          currentLang = d && d.language === "tr" ? "tr" : "en";
+          try { window.localStorage.setItem(LANG_KEY, currentLang); } catch (_) {}
+          applyStatic();
+          loadDownloads();
+        })
+        .catch(loadDownloads);
+    })();
+  </script>
+</body>
+</html>

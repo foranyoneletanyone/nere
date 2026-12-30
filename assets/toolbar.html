@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nere Toolbar</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 42px;
+      max-height: 42px;
+      overflow: hidden;
+      background-color: #18181b;
+      color: #f4f4f5;
+      font-family: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+      font-size: 13px;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+      height: 42px;
+      padding: 0 8px;
+      background-color: #18181b;
+      border-bottom: 1px solid #27272a;
+      overflow: hidden;
+    }
+
+    .left-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 0 0 30%;
+      max-width: 30%;
+      min-width: 260px;
+      height: 100%;
+    }
+
+    body.vertical-tabs .left-group {
+      flex: 1 1 auto;
+      max-width: 100%;
+      min-width: 200px;
+    }
+
+    body.vertical-tabs .toolbar-divider,
+    body.vertical-tabs .tabs-area {
+      display: none;
+    }
+
+    .nav-controls {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .toolbar-divider {
+      width: 1px;
+      height: 18px;
+      background-color: #27272a;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      background: transparent;
+      color: #d4d4d8;
+      font-size: 15px;
+      line-height: 1;
+      cursor: pointer;
+      transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease, opacity 0.12s ease;
+    }
+
+    .icon-btn:hover:not(:disabled) {
+      background-color: #27272a;
+      color: #fafafa;
+    }
+
+    .icon-btn:active:not(:disabled) {
+      background-color: #3f3f46;
+    }
+
+    .icon-btn:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+
+    .address-wrap {
+      display: flex;
+      align-items: center;
+      flex: 1 1 0;
+      min-width: 0;
+      height: 28px;
+    }
+
+    #url-input {
+      width: 100%;
+      height: 28px;
+      padding: 0 10px;
+      border: 1px solid #3f3f46;
+      border-radius: 8px;
+      background-color: #27272a;
+      color: #f4f4f5;
+      font-family: inherit;
+      font-size: 12.5px;
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
+      transition: border-color 0.14s ease, background-color 0.14s ease;
+    }
+
+    #url-input::placeholder {
+      color: #71717a;
+    }
+
+    #url-input:hover {
+      border-color: #52525b;
+    }
+
+    #url-input:focus {
+      background-color: #202024;
+      border-color: #60a5fa;
+    }
+
+    #downloads-btn.active-dl {
+      background-color: rgba(59, 130, 246, 0.2);
+      border-color: rgba(96, 165, 250, 0.45);
+      color: #93c5fd;
+    }
+
+    .tabs-area {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex: 1 1 0;
+      min-width: 0;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    #tab-strip {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex: 0 1 auto;
+      min-width: 0;
+      max-width: calc(100% - 32px);
+      height: 100%;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scrollbar-width: none;
+    }
+
+    #tab-strip::-webkit-scrollbar {
+      display: none;
+    }
+
+    .tab {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 0 1 168px;
+      min-width: 76px;
+      max-width: 180px;
+      height: 28px;
+      padding: 0 6px 0 10px;
+      border: 1px solid transparent;
+      border-radius: 7px;
+      background-color: transparent;
+      color: #a1a1aa;
+      cursor: pointer;
+      transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease, opacity 0.12s ease;
+    }
+
+    .tab:hover {
+      background-color: #27272a;
+      color: #e4e4e7;
+    }
+
+    .tab.active {
+      background-color: #27272a;
+      border-color: #3f3f46;
+      color: #fafafa;
+      font-weight: 500;
+    }
+
+    .tab.discarded {
+      opacity: 0.45;
+      font-style: italic;
+    }
+
+    .tab.discarded .tab-title {
+      font-style: italic;
+    }
+
+    .tab.discarded:hover {
+      opacity: 0.8;
+    }
+
+    .tab.dragging {
+      opacity: 0.38;
+    }
+
+    .tab.drop-before {
+      box-shadow: -2px 0 0 0 #60a5fa;
+    }
+
+    .tab.drop-after {
+      box-shadow: 2px 0 0 0 #60a5fa;
+    }
+
+    .tab-sleep-dot {
+      flex-shrink: 0;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      border: 1px solid #a1a1aa;
+      background: transparent;
+    }
+
+    .tab-pin {
+      flex-shrink: 0;
+      font-size: 11px;
+      line-height: 1;
+    }
+
+    .tab-spinner {
+      flex-shrink: 0;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.16);
+      border-top-color: #60a5fa;
+      animation: nere-spin 0.7s linear infinite;
+    }
+
+    @keyframes nere-spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .tab-title {
+      flex: 1 1 0;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 12px;
+      line-height: 1.2;
+    }
+
+    .tab-close {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      width: 18px;
+      height: 18px;
+      padding: 0;
+      border: none;
+      border-radius: 4px;
+      background: transparent;
+      color: #a1a1aa;
+      font-size: 14px;
+      line-height: 1;
+      cursor: pointer;
+      transition: background-color 0.12s ease, color 0.12s ease;
+    }
+
+    .tab-close:hover {
+      background-color: #3f3f46;
+      color: #fafafa;
+    }
+
+    #new-tab-btn {
+      flex-shrink: 0;
+      font-size: 17px;
+      font-weight: 400;
+    }
+
+    .action-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      flex-shrink: 0;
+      height: 28px;
+      padding: 0 9px;
+      border: 1px solid #3f3f46;
+      border-radius: 7px;
+      background-color: #27272a;
+      color: #d4d4d8;
+      font-family: inherit;
+      font-size: 12px;
+      line-height: 1;
+      cursor: pointer;
+      transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+    }
+
+    .action-btn:hover {
+      background-color: #323238;
+      border-color: #52525b;
+      color: #fafafa;
+    }
+
+    .action-btn:active {
+      background-color: #3f3f46;
+    }
+
+    .update-btn {
+      display: none;
+      border-color: rgba(96, 165, 250, 0.45);
+      background-color: rgba(37, 99, 235, 0.22);
+      color: #93c5fd;
+      font-weight: 500;
+    }
+
+    .update-btn.visible {
+      display: inline-flex;
+    }
+
+    .update-btn:hover:not(:disabled) {
+      background-color: rgba(37, 99, 235, 0.36);
+      border-color: rgba(96, 165, 250, 0.7);
+      color: #eff6ff;
+    }
+
+    .update-btn:disabled {
+      opacity: 0.65;
+      cursor: default;
+    }
+  </style>
+</head>
+<body>
+  <header class="toolbar">
+    <div class="left-group">
+      <div class="nav-controls">
+        <button id="back-btn" class="icon-btn" type="button" title="Back" aria-label="Back">&#8592;</button>
+        <button id="forward-btn" class="icon-btn" type="button" title="Forward" aria-label="Forward">&#8594;</button>
+        <button id="reload-btn" class="icon-btn" type="button" title="Reload" aria-label="Reload">&#8635;</button>
+      </div>
+
+      <div class="address-wrap">
+        <input
+          id="url-input"
+          type="text"
+          spellcheck="false"
+          autocomplete="off"
+          placeholder="Search Google or enter address..."
+          aria-label="Address bar"
+        />
+      </div>
+    </div>
+
+    <div class="toolbar-divider" aria-hidden="true"></div>
+
+    <div class="tabs-area">
+      <div id="tab-strip" role="tablist" aria-label="Open tabs"></div>
+      <button id="new-tab-btn" class="icon-btn" type="button" title="New Tab" aria-label="New Tab">+</button>
+    </div>
+
+    <button
+      id="update-btn"
+      class="action-btn update-btn"
+      type="button"
+      title="Install available update"
+      aria-label="Update"
+    >&#8593; Update</button>
+
+    <button
+      id="sleep-tabs-btn"
+      class="action-btn"
+      type="button"
+      title="Put all inactive tabs to sleep"
+      aria-label="Sleep inactive tabs"
+    >&#127769; Sleep</button>
+
+    <button
+      id="downloads-btn"
+      class="icon-btn"
+      type="button"
+      title="Downloads (Ctrl+J)"
+      aria-label="Downloads"
+    >
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 4v11"></path>
+        <path d="M7.5 10.5L12 15l4.5-4.5"></path>
+        <path d="M4 16.5v1.5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-1.5"></path>
+      </svg>
+    </button>
+
+    <button
+      id="settings-btn"
+      class="icon-btn"
+      type="button"
+      title="Settings"
+      aria-label="Settings"
+    >&#9881;&#65039;</button>
+  </header>
+
+  <script>
+    (function () {
+      const I18N = {
+        en: {
+          back: "Back",
+          forward: "Forward",
+          reload: "Reload",
+          addressPlaceholder: "Search Google or enter address...",
+          newTab: "New Tab",
+          closeTab: "Close tab",
+          sleepLabel: "\u{1F319} Sleep",
+          sleepTitle: "Put all inactive tabs to sleep",
+          updateLabel: "\u2b06 Update",
+          updatingLabel: "Updating...",
+          updateTitle: (v) => `Update Nere to ${v} and restart`,
+          downloadsTitle: "Downloads (Ctrl+J)",
+          downloadsActive: (n) => `Downloads (${n} active) — Ctrl+J`,
+          settingsTitle: "Settings",
+          keepAwakeNote: "Protected from sleep",
+          sleepingNote: "Sleeping"
+        },
+        tr: {
+          back: "Geri",
+          forward: "İleri",
+          reload: "Yenile",
+          addressPlaceholder: "Adres girin veya Google'da arayın...",
+          newTab: "Yeni Sekme",
+          closeTab: "Sekmeyi kapat",
+          sleepLabel: "\u{1F319} Uyut",
+          sleepTitle: "Aktif sekme dışındaki tüm sekmeleri uyut",
+          updateLabel: "\u2b06 Güncelle",
+          updatingLabel: "Güncelleniyor...",
+          updateTitle: (v) => `Nere tarayıcısını ${v} sürümüne güncelle ve yeniden başlat`,
+          downloadsTitle: "İndirilenler (Ctrl+J)",
+          downloadsActive: (n) => `İndirilenler (${n} aktif) — Ctrl+J`,
+          settingsTitle: "Ayarlar",
+          keepAwakeNote: "Uyumadan korunuyor",
+          sleepingNote: "Uyku modunda"
+        }
+      };
+
+      const backBtn = document.getElementById("back-btn");
+      const forwardBtn = document.getElementById("forward-btn");
+      const reloadBtn = document.getElementById("reload-btn");
+      const urlInput = document.getElementById("url-input");
+      const tabStrip = document.getElementById("tab-strip");
+      const newTabBtn = document.getElementById("new-tab-btn");
+      const updateBtn = document.getElementById("update-btn");
+      const sleepTabsBtn = document.getElementById("sleep-tabs-btn");
+      const downloadsBtn = document.getElementById("downloads-btn");
+      const settingsBtn = document.getElementById("settings-btn");
+
+      let currentLang = "en";
+      let lastUpdateVersion = null;
+      let lastUpdateInProgress = false;
+      let lastActiveTabId = null;
+      let lastSyncedUrl = "";
+      let selectOnNextMouseUp = false;
+      let suggestTimer = null;
+      let blurCloseTimer = null;
+
+      let draggedTabId = null;
+      let draggedFromIndex = -1;
+      let dropTargetIndex = -1;
+      let dropSide = "before";
+
+      function t() {
+        return I18N[currentLang] || I18N.en;
+      }
+
+      function applyStaticLabels(activeDl) {
+        const dict = t();
+        document.documentElement.lang = currentLang;
+        backBtn.title = dict.back;
+        backBtn.setAttribute("aria-label", dict.back);
+        forwardBtn.title = dict.forward;
+        forwardBtn.setAttribute("aria-label", dict.forward);
+        reloadBtn.title = dict.reload;
+        reloadBtn.setAttribute("aria-label", dict.reload);
+        urlInput.placeholder = dict.addressPlaceholder;
+        newTabBtn.title = dict.newTab;
+        newTabBtn.setAttribute("aria-label", dict.newTab);
+        sleepTabsBtn.textContent = dict.sleepLabel;
+        sleepTabsBtn.title = dict.sleepTitle;
+        if (lastUpdateVersion) {
+          updateBtn.classList.add("visible");
+          updateBtn.disabled = lastUpdateInProgress;
+          updateBtn.textContent = lastUpdateInProgress ? dict.updatingLabel : dict.updateLabel;
+          updateBtn.title = dict.updateTitle(lastUpdateVersion);
+        } else {
+          updateBtn.classList.remove("visible");
+          updateBtn.disabled = false;
+        }
+        settingsBtn.title = dict.settingsTitle;
+        settingsBtn.setAttribute("aria-label", dict.settingsTitle);
+        downloadsBtn.title = activeDl > 0 ? dict.downloadsActive(activeDl) : dict.downloadsTitle;
+      }
+
+      function sendIpc(payload) {
+        if (window.ipc && typeof window.ipc.postMessage === "function") {
+          window.ipc.postMessage(JSON.stringify(payload));
+        }
+      }
+
+      function clearDropIndicators() {
+        for (const el of tabStrip.querySelectorAll(".tab")) {
+          el.classList.remove("drop-before", "drop-after", "dragging");
+        }
+      }
+
+      backBtn.addEventListener("click", () => sendIpc({ type: "go_back" }));
+      forwardBtn.addEventListener("click", () => sendIpc({ type: "go_forward" }));
+      reloadBtn.addEventListener("click", () => sendIpc({ type: "reload" }));
+      newTabBtn.addEventListener("click", () => sendIpc({ type: "new_tab" }));
+      updateBtn.addEventListener("click", () => {
+        if (!updateBtn.disabled) {
+          sendIpc({ type: "install_update" });
+        }
+      });
+      sleepTabsBtn.addEventListener("click", () => sendIpc({ type: "sleep_inactive_tabs" }));
+      downloadsBtn.addEventListener("click", () => sendIpc({ type: "open_downloads" }));
+      settingsBtn.addEventListener("click", () => sendIpc({ type: "open_settings" }));
+
+      urlInput.addEventListener("focus", () => {
+        window.clearTimeout(blurCloseTimer);
+        selectOnNextMouseUp = true;
+        urlInput.select();
+      });
+
+      urlInput.addEventListener("mouseup", (event) => {
+        if (selectOnNextMouseUp) {
+          event.preventDefault();
+          selectOnNextMouseUp = false;
+        }
+      });
+
+      urlInput.addEventListener("input", () => {
+        window.clearTimeout(suggestTimer);
+        const query = urlInput.value.trim();
+        if (!query) {
+          sendIpc({ type: "close_suggestions" });
+          return;
+        }
+        suggestTimer = window.setTimeout(() => {
+          const rect = urlInput.getBoundingClientRect();
+          sendIpc({
+            type: "query_suggestions",
+            query,
+            x: Math.round(rect.left),
+            width: Math.round(rect.width)
+          });
+        }, 150);
+      });
+
+      urlInput.addEventListener("blur", () => {
+        window.clearTimeout(suggestTimer);
+        blurCloseTimer = window.setTimeout(() => {
+          sendIpc({ type: "close_suggestions" });
+        }, 150);
+      });
+
+      urlInput.addEventListener("keydown", (event) => {
+        if (event.key === "ArrowDown") {
+          event.preventDefault();
+          sendIpc({ type: "move_suggestion", delta: 1 });
+        } else if (event.key === "ArrowUp") {
+          event.preventDefault();
+          sendIpc({ type: "move_suggestion", delta: -1 });
+        } else if (event.key === "Enter") {
+          event.preventDefault();
+          window.clearTimeout(suggestTimer);
+          const input = urlInput.value.trim();
+          urlInput.blur();
+          sendIpc({ type: "confirm_address_input", input });
+        } else if (event.key === "Escape") {
+          event.preventDefault();
+          window.clearTimeout(suggestTimer);
+          sendIpc({ type: "close_suggestions" });
+          urlInput.value = lastSyncedUrl;
+          urlInput.blur();
+        }
+      });
+
+      tabStrip.addEventListener("wheel", (event) => {
+        if (event.deltaY !== 0) {
+          event.preventDefault();
+          tabStrip.scrollLeft += event.deltaY;
+        }
+      }, { passive: false });
+
+      document.addEventListener("contextmenu", (event) => {
+        if (event.target !== urlInput) {
+          event.preventDefault();
+        }
+      });
+
+      window.focusUrlBar = function () {
+        urlInput.focus();
+        urlInput.select();
+      };
+
+      window.syncToolbarState = function (state) {
+        if (!state || !Array.isArray(state.tabs)) {
+          return;
+        }
+
+        currentLang = state.language === "tr" ? "tr" : "en";
+        const isVertical = state.tab_layout === "vertical";
+        document.body.classList.toggle("vertical-tabs", isVertical);
+        const dict = t();
+
+        const activeTab = state.tabs.find((tab) => tab.active) || null;
+        const activeTabId = activeTab ? activeTab.id : null;
+        const activeTabChanged = activeTabId !== lastActiveTabId;
+
+        lastActiveTabId = activeTabId;
+        lastSyncedUrl = state.active_url || "";
+
+        if (activeTabChanged || document.activeElement !== urlInput) {
+          urlInput.value = lastSyncedUrl;
+        }
+
+        backBtn.disabled = !state.can_go_back;
+        forwardBtn.disabled = !state.can_go_forward;
+
+        const activeDl = Number(state.active_downloads || 0);
+        downloadsBtn.className = activeDl > 0 ? "icon-btn active-dl" : "icon-btn";
+        lastUpdateVersion = state.update_available_version || null;
+        lastUpdateInProgress = Boolean(state.update_in_progress);
+        applyStaticLabels(activeDl);
+
+        const fragment = document.createDocumentFragment();
+        let activeElement = null;
+
+        state.tabs.forEach((tab, index) => {
+          const tabEl = document.createElement("div");
+          const classes = ["tab"];
+          if (tab.active) classes.push("active");
+          if (tab.is_discarded) classes.push("discarded");
+          tabEl.className = classes.join(" ");
+          tabEl.setAttribute("role", "tab");
+          tabEl.setAttribute("aria-selected", tab.active ? "true" : "false");
+          tabEl.draggable = true;
+
+          const baseTitle = tab.title || tab.url || dict.newTab;
+          const statusNotes = [];
+          if (tab.keep_awake) statusNotes.push(dict.keepAwakeNote);
+          if (tab.is_discarded) statusNotes.push(dict.sleepingNote);
+          tabEl.title = statusNotes.length > 0
+            ? `${baseTitle} (${statusNotes.join(", ")})`
+            : baseTitle;
+
+          tabEl.addEventListener("click", () => {
+            if (!tab.active) {
+              sendIpc({ type: "switch_tab", id: tab.id });
+            }
+          });
+
+          tabEl.addEventListener("contextmenu", (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            sendIpc({ type: "open_tab_menu", id: tab.id, x: Math.round(event.clientX) });
+          });
+
+          tabEl.addEventListener("dragstart", (event) => {
+            if (event.target && event.target.closest && event.target.closest(".tab-close")) {
+              event.preventDefault();
+              return;
+            }
+            draggedTabId = tab.id;
+            draggedFromIndex = index;
+            dropTargetIndex = index;
+            tabEl.classList.add("dragging");
+            if (event.dataTransfer) {
+              event.dataTransfer.effectAllowed = "move";
+              event.dataTransfer.setData("text/plain", String(tab.id));
+            }
+          });
+
+          tabEl.addEventListener("dragover", (event) => {
+            if (draggedTabId === null || draggedTabId === tab.id) return;
+            event.preventDefault();
+            if (event.dataTransfer) {
+              event.dataTransfer.dropEffect = "move";
+            }
+            const rect = tabEl.getBoundingClientRect();
+            const isAfter = event.clientX >= rect.left + rect.width / 2;
+            dropTargetIndex = index;
+            dropSide = isAfter ? "after" : "before";
+
+            for (const el of tabStrip.querySelectorAll(".tab")) {
+              el.classList.remove("drop-before", "drop-after");
+            }
+            tabEl.classList.add(isAfter ? "drop-after" : "drop-before");
+          });
+
+          tabEl.addEventListener("drop", (event) => {
+            if (draggedTabId === null) return;
+            event.preventDefault();
+            const movingId = draggedTabId;
+            const fromIdx = draggedFromIndex;
+            let insertIdx = dropSide === "after" ? dropTargetIndex + 1 : dropTargetIndex;
+            if (fromIdx < insertIdx) {
+              insertIdx -= 1;
+            }
+            draggedTabId = null;
+            draggedFromIndex = -1;
+            clearDropIndicators();
+
+            if (insertIdx >= 0 && insertIdx !== fromIdx) {
+              sendIpc({ type: "reorder_tab", tab_id: movingId, target_index: insertIdx });
+            }
+          });
+
+          tabEl.addEventListener("dragend", () => {
+            draggedTabId = null;
+            draggedFromIndex = -1;
+            dropTargetIndex = -1;
+            clearDropIndicators();
+          });
+
+          if (tab.is_loading) {
+            const spinnerEl = document.createElement("span");
+            spinnerEl.className = "tab-spinner";
+            spinnerEl.setAttribute("aria-hidden", "true");
+            tabEl.appendChild(spinnerEl);
+          }
+
+          if (tab.keep_awake) {
+            const pinEl = document.createElement("span");
+            pinEl.className = "tab-pin";
+            pinEl.setAttribute("aria-hidden", "true");
+            pinEl.textContent = "\u{1F4CC}";
+            tabEl.appendChild(pinEl);
+          } else if (tab.is_discarded && !tab.is_loading) {
+            const dotEl = document.createElement("span");
+            dotEl.className = "tab-sleep-dot";
+            dotEl.setAttribute("aria-hidden", "true");
+            tabEl.appendChild(dotEl);
+          }
+
+          const titleEl = document.createElement("span");
+          titleEl.className = "tab-title";
+          titleEl.textContent = baseTitle;
+
+          const closeBtn = document.createElement("button");
+          closeBtn.type = "button";
+          closeBtn.className = "tab-close";
+          closeBtn.draggable = false;
+          closeBtn.title = dict.closeTab;
+          closeBtn.setAttribute("aria-label", dict.closeTab);
+          closeBtn.textContent = "\u00d7";
+          closeBtn.addEventListener("mousedown", (event) => {
+            event.stopPropagation();
+          });
+          closeBtn.addEventListener("click", (event) => {
+            event.stopPropagation();
+            sendIpc({ type: "close_tab", id: tab.id });
+          });
+
+          tabEl.appendChild(titleEl);
+          tabEl.appendChild(closeBtn);
+          fragment.appendChild(tabEl);
+
+          if (tab.active) {
+            activeElement = tabEl;
+          }
+        });
+
+        tabStrip.replaceChildren(fragment);
+
+        if (activeTabChanged && activeElement) {
+          activeElement.scrollIntoView({ block: "nearest", inline: "nearest" });
+        }
+      };
+
+      applyStaticLabels(0);
+    })();
+  </script>
+</body>
+</html>

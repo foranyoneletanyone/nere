@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nere Sidebar</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100vh;
+      overflow: hidden;
+      background-color: #141418;
+      color: #f4f4f5;
+      font-family: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+      font-size: 13px;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100vh;
+      background-color: #141418;
+      border-right: 1px solid #27272a;
+      overflow: hidden;
+    }
+
+    body.expanded .sidebar {
+      box-shadow: 6px 0 22px rgba(0, 0, 0, 0.45);
+    }
+
+    #tab-list {
+      flex: 1 1 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      padding: 6px 6px 4px;
+      overflow-y: auto;
+      overflow-x: hidden;
+      scrollbar-width: none;
+    }
+
+    #tab-list::-webkit-scrollbar {
+      display: none;
+    }
+
+    .tab {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      width: 100%;
+      height: 36px;
+      padding: 0 7px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      background: transparent;
+      color: #a1a1aa;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease, opacity 0.12s ease;
+    }
+
+    .tab:hover {
+      background-color: #232329;
+      color: #e4e4e7;
+    }
+
+    .tab.active {
+      background-color: #27272e;
+      border-color: #3f3f46;
+      color: #fafafa;
+      font-weight: 500;
+    }
+
+    .tab.active::before {
+      content: "";
+      position: absolute;
+      left: -6px;
+      top: 8px;
+      bottom: 8px;
+      width: 3px;
+      border-radius: 0 3px 3px 0;
+      background-color: #60a5fa;
+    }
+
+    .tab.discarded {
+      opacity: 0.45;
+    }
+
+    .tab.discarded .tab-title {
+      font-style: italic;
+    }
+
+    .tab.discarded:hover {
+      opacity: 0.82;
+    }
+
+    .tab.dragging {
+      opacity: 0.35;
+    }
+
+    .tab.drop-before {
+      box-shadow: 0 -2px 0 0 #60a5fa;
+    }
+
+    .tab.drop-after {
+      box-shadow: 0 2px 0 0 #60a5fa;
+    }
+
+    .icon-slot {
+      position: relative;
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #d4d4d8;
+    }
+
+    .favicon-img {
+      width: 16px;
+      height: 16px;
+      border-radius: 3px;
+      object-fit: contain;
+      display: block;
+    }
+
+    .favicon-fallback {
+      width: 18px;
+      height: 18px;
+      border-radius: 5px;
+      background: #2e2e36;
+      color: #e4e4e7;
+      font-size: 10.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-transform: uppercase;
+    }
+
+    .tab-spinner {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 1.8px solid rgba(255, 255, 255, 0.16);
+      border-top-color: #60a5fa;
+      animation: nere-spin 0.7s linear infinite;
+    }
+
+    @keyframes nere-spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .status-badge {
+      position: absolute;
+      right: -3px;
+      bottom: -3px;
+      font-size: 9px;
+      line-height: 1;
+      pointer-events: none;
+    }
+
+    .sleep-dot-badge {
+      position: absolute;
+      right: -2px;
+      bottom: -2px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background-color: #141418;
+      border: 1.5px solid #a1a1aa;
+      pointer-events: none;
+    }
+
+    .tab-title {
+      flex: 1 1 0;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 12.5px;
+      line-height: 1.25;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.1s ease;
+    }
+
+    .tab-close {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      width: 20px;
+      height: 20px;
+      padding: 0;
+      border: none;
+      border-radius: 5px;
+      background: transparent;
+      color: #a1a1aa;
+      font-size: 15px;
+      line-height: 1;
+      cursor: pointer;
+      transition: background-color 0.12s ease, color 0.12s ease;
+    }
+
+    .tab-close:hover {
+      background-color: #3f3f46;
+      color: #fafafa;
+    }
+
+    body.expanded .tab-title {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    body.expanded .tab:hover .tab-close,
+    body.expanded .tab.active .tab-close {
+      display: inline-flex;
+    }
+
+    .sidebar-footer {
+      padding: 6px;
+      border-top: 1px solid #242429;
+      flex-shrink: 0;
+    }
+
+    #new-tab-btn {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      width: 100%;
+      height: 34px;
+      padding: 0 7px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      background: transparent;
+      color: #d4d4d8;
+      font-family: inherit;
+      font-size: 12.5px;
+      cursor: pointer;
+      overflow: hidden;
+      transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+    }
+
+    #new-tab-btn:hover {
+      background-color: #27272e;
+      border-color: #3f3f46;
+      color: #fafafa;
+    }
+
+    .plus-icon {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      line-height: 1;
+    }
+
+    .new-tab-label {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      opacity: 0;
+      transition: opacity 0.1s ease;
+    }
+
+    body.expanded .new-tab-label {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <aside id="sidebar-root" class="sidebar" aria-label="Vertical tab bar">
+    <div id="tab-list" role="tablist" aria-orientation="vertical" aria-label="Open tabs"></div>
+    <div class="sidebar-footer">
+      <button id="new-tab-btn" type="button" title="New Tab" aria-label="New Tab">
+        <span class="plus-icon" aria-hidden="true">+</span>
+        <span id="new-tab-label" class="new-tab-label">New Tab</span>
+      </button>
+    </div>
+  </aside>
+
+  <script>
+    (function () {
+      const I18N = {
+        en: {
+          newTab: "New Tab",
+          closeTab: "Close tab",
+          keepAwakeNote: "Protected from sleep",
+          sleepingNote: "Sleeping"
+        },
+        tr: {
+          newTab: "Yeni Sekme",
+          closeTab: "Sekmeyi kapat",
+          keepAwakeNote: "Uyumadan korunuyor",
+          sleepingNote: "Uyku modunda"
+        }
+      };
+
+      const INTERNAL_SVGS = {
+        newtab: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon></svg>',
+        settings: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.08a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>',
+        history: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15.5 14"></polyline></svg>',
+        downloads: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"></path><path d="M7.5 10.5L12 15l4.5-4.5"></path><path d="M4 16.5v1.5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-1.5"></path></svg>',
+        passwords: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>',
+        offline: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="2" y1="2" x2="22" y2="22"></line><path d="M8.5 16.5a5 5 0 0 1 7 0"></path><path d="M2 8.82a15 15 0 0 1 4.17-2.65"></path><path d="M10.66 5c4.01-.36 8.14.9 11.34 3.76"></path></svg>',
+        file: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="8" y1="13" x2="16" y2="13"></line><line x1="8" y1="17" x2="13" y2="17"></line></svg>',
+        globe: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><line x1="3" y1="12" x2="21" y2="12"></line><path d="M12 3a14 14 0 0 1 0 18"></path><path d="M12 3a14 14 0 0 0 0 18"></path></svg>'
+      };
+
+      const sidebarRoot = document.getElementById("sidebar-root");
+      const tabList = document.getElementById("tab-list");
+      const newTabBtn = document.getElementById("new-tab-btn");
+      const newTabLabel = document.getElementById("new-tab-label");
+
+      let currentLang = "en";
+      let isExpanded = false;
+      let collapseTimer = null;
+      let lastActiveTabId = null;
+
+      let draggedTabId = null;
+      let draggedFromIndex = -1;
+      let dropTargetIndex = -1;
+      let dropSide = "before";
+
+      function t() {
+        return I18N[currentLang] || I18N.en;
+      }
+
+      function sendIpc(payload) {
+        if (window.ipc && typeof window.ipc.postMessage === "function") {
+          window.ipc.postMessage(JSON.stringify(payload));
+        }
+      }
+
+      function setExpanded(next) {
+        if (isExpanded === next) return;
+        isExpanded = next;
+        document.body.classList.toggle("expanded", next);
+        sendIpc({ type: "set_sidebar_expanded", expanded: next });
+      }
+
+      window.setSidebarExpandedVisual = function (expanded) {
+        window.clearTimeout(collapseTimer);
+        isExpanded = Boolean(expanded);
+        document.body.classList.toggle("expanded", isExpanded);
+      };
+
+      sidebarRoot.addEventListener("mouseenter", () => {
+        window.clearTimeout(collapseTimer);
+        setExpanded(true);
+      });
+
+      sidebarRoot.addEventListener("mouseleave", () => {
+        if (draggedTabId !== null) return;
+        window.clearTimeout(collapseTimer);
+        collapseTimer = window.setTimeout(() => {
+          setExpanded(false);
+        }, 110);
+      });
+
+      newTabBtn.addEventListener("click", () => {
+        sendIpc({ type: "new_tab" });
+      });
+
+      document.addEventListener("contextmenu", (event) => {
+        event.preventDefault();
+      });
+
+      function clearDropIndicators() {
+        for (const el of tabList.querySelectorAll(".tab")) {
+          el.classList.remove("drop-before", "drop-after", "dragging");
+        }
+      }
+
+      function extractExternalHost(url) {
+        if (!url) return "";
+        try {
+          const parsed = new URL(url);
+          if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+            if (parsed.hostname && parsed.hostname !== "nere.localhost") {
+              return parsed.hostname;
+            }
+          }
+        } catch (_) {}
+        return "";
+      }
+
+      function getInternalIconKey(url) {
+        const lower = (url || "").trim().toLowerCase();
+        if (lower.startsWith("nere://settings") || lower.includes("nere.localhost/settings")) {
+          return "settings";
+        }
+        if (lower.startsWith("nere://history") || lower.includes("nere.localhost/history")) {
+          return "history";
+        }
+        if (lower.startsWith("nere://downloads") || lower.includes("nere.localhost/downloads")) {
+          return "downloads";
+        }
+        if (lower.startsWith("nere://passwords") || lower.includes("nere.localhost/passwords")) {
+          return "passwords";
+        }
+        if (lower.startsWith("nere://offline") || lower.includes("nere.localhost/offline")) {
+          return "offline";
+        }
+        if (lower.startsWith("nere://") || lower.includes("nere.localhost")) {
+          return "newtab";
+        }
+        if (lower.startsWith("file://")) {
+          return "file";
+        }
+        return null;
+      }
+
+      function createTabIcon(tab, baseTitle) {
+        const slot = document.createElement("span");
+        slot.className = "icon-slot";
+        slot.setAttribute("aria-hidden", "true");
+
+        if (tab.is_loading) {
+          const spinner = document.createElement("span");
+          spinner.className = "tab-spinner";
+          slot.appendChild(spinner);
+        } else {
+          const internalKey = getInternalIconKey(tab.url);
+          if (internalKey) {
+            slot.innerHTML = INTERNAL_SVGS[internalKey] || INTERNAL_SVGS.globe;
+          } else {
+            const host = extractExternalHost(tab.url);
+            if (host) {
+              const img = document.createElement("img");
+              img.className = "favicon-img";
+              img.alt = "";
+              img.decoding = "async";
+              img.referrerPolicy = "no-referrer";
+              img.src = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=32`;
+              img.addEventListener("error", () => {
+                const badge = document.createElement("span");
+                badge.className = "favicon-fallback";
+                badge.textContent = (baseTitle.trim()[0] || host[0] || "?").toUpperCase();
+                img.replaceWith(badge);
+              });
+              slot.appendChild(img);
+            } else {
+              slot.innerHTML = INTERNAL_SVGS.globe;
+            }
+          }
+        }
+
+        if (tab.keep_awake) {
+          const pin = document.createElement("span");
+          pin.className = "status-badge";
+          pin.textContent = "\u{1F4CC}";
+          slot.appendChild(pin);
+        } else if (tab.is_discarded && !tab.is_loading) {
+          const dot = document.createElement("span");
+          dot.className = "sleep-dot-badge";
+          slot.appendChild(dot);
+        }
+
+        return slot;
+      }
+
+      window.syncSidebarState = function (state) {
+        if (!state || !Array.isArray(state.tabs)) {
+          return;
+        }
+
+        currentLang = state.language === "tr" ? "tr" : "en";
+        const dict = t();
+        document.documentElement.lang = currentLang;
+        newTabBtn.title = dict.newTab;
+        newTabBtn.setAttribute("aria-label", dict.newTab);
+        newTabLabel.textContent = dict.newTab;
+
+        const activeTab = state.tabs.find((tab) => tab.active) || null;
+        const activeTabId = activeTab ? activeTab.id : null;
+        const activeTabChanged = activeTabId !== lastActiveTabId;
+        lastActiveTabId = activeTabId;
+
+        const fragment = document.createDocumentFragment();
+        let activeElement = null;
+
+        state.tabs.forEach((tab, index) => {
+          const tabEl = document.createElement("div");
+          const classes = ["tab"];
+          if (tab.active) classes.push("active");
+          if (tab.is_discarded) classes.push("discarded");
+          tabEl.className = classes.join(" ");
+          tabEl.setAttribute("role", "tab");
+          tabEl.setAttribute("aria-selected", tab.active ? "true" : "false");
+          tabEl.draggable = true;
+
+          const baseTitle = tab.title || tab.url || dict.newTab;
+          const statusNotes = [];
+          if (tab.keep_awake) statusNotes.push(dict.keepAwakeNote);
+          if (tab.is_discarded) statusNotes.push(dict.sleepingNote);
+          tabEl.title = statusNotes.length > 0
+            ? `${baseTitle} (${statusNotes.join(", ")})`
+            : baseTitle;
+
+          tabEl.addEventListener("click", () => {
+            if (!tab.active) {
+              sendIpc({ type: "switch_tab", id: tab.id });
+            }
+          });
+
+          tabEl.addEventListener("contextmenu", (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            sendIpc({
+              type: "open_tab_menu",
+              id: tab.id,
+              x: Math.round(event.clientX),
+              y: Math.round(event.clientY)
+            });
+          });
+
+          tabEl.addEventListener("dragstart", (event) => {
+            if (event.target && event.target.closest && event.target.closest(".tab-close")) {
+              event.preventDefault();
+              return;
+            }
+            draggedTabId = tab.id;
+            draggedFromIndex = index;
+            dropTargetIndex = index;
+            tabEl.classList.add("dragging");
+            if (event.dataTransfer) {
+              event.dataTransfer.effectAllowed = "move";
+              event.dataTransfer.setData("text/plain", String(tab.id));
+            }
+          });
+
+          tabEl.addEventListener("dragover", (event) => {
+            if (draggedTabId === null || draggedTabId === tab.id) return;
+            event.preventDefault();
+            if (event.dataTransfer) {
+              event.dataTransfer.dropEffect = "move";
+            }
+            const rect = tabEl.getBoundingClientRect();
+            const isAfter = event.clientY >= rect.top + rect.height / 2;
+            dropTargetIndex = index;
+            dropSide = isAfter ? "after" : "before";
+
+            for (const el of tabList.querySelectorAll(".tab")) {
+              el.classList.remove("drop-before", "drop-after");
+            }
+            tabEl.classList.add(isAfter ? "drop-after" : "drop-before");
+          });
+
+          tabEl.addEventListener("drop", (event) => {
+            if (draggedTabId === null) return;
+            event.preventDefault();
+            const movingId = draggedTabId;
+            const fromIdx = draggedFromIndex;
+            let insertIdx = dropSide === "after" ? dropTargetIndex + 1 : dropTargetIndex;
+            if (fromIdx < insertIdx) {
+              insertIdx -= 1;
+            }
+            draggedTabId = null;
+            draggedFromIndex = -1;
+            clearDropIndicators();
+
+            if (insertIdx >= 0 && insertIdx !== fromIdx) {
+              sendIpc({ type: "reorder_tab", tab_id: movingId, target_index: insertIdx });
+            }
+          });
+
+          tabEl.addEventListener("dragend", () => {
+            draggedTabId = null;
+            draggedFromIndex = -1;
+            dropTargetIndex = -1;
+            clearDropIndicators();
+          });
+
+          const iconSlot = createTabIcon(tab, baseTitle);
+
+          const titleEl = document.createElement("span");
+          titleEl.className = "tab-title";
+          titleEl.textContent = baseTitle;
+
+          const closeBtn = document.createElement("button");
+          closeBtn.type = "button";
+          closeBtn.className = "tab-close";
+          closeBtn.draggable = false;
+          closeBtn.title = dict.closeTab;
+          closeBtn.setAttribute("aria-label", dict.closeTab);
+          closeBtn.textContent = "\u00d7";
+          closeBtn.addEventListener("mousedown", (event) => {
+            event.stopPropagation();
+          });
+          closeBtn.addEventListener("click", (event) => {
+            event.stopPropagation();
+            sendIpc({ type: "close_tab", id: tab.id });
+          });
+
+          tabEl.appendChild(iconSlot);
+          tabEl.appendChild(titleEl);
+          tabEl.appendChild(closeBtn);
+          fragment.appendChild(tabEl);
+
+          if (tab.active) {
+            activeElement = tabEl;
+          }
+        });
+
+        tabList.replaceChildren(fragment);
+
+        if (activeTabChanged && activeElement) {
+          activeElement.scrollIntoView({ block: "nearest", inline: "nearest" });
+        }
+      };
+    })();
+  </script>
+</body>
+</html>
